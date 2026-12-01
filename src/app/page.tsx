@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   TICKERS,
   BLUE_CHIPS,
@@ -293,7 +293,7 @@ function LoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: ()
 /** Shown in place of the app sections until the visitor logs in. */
 function LockedApp({ onGetAccess }: { onGetAccess: () => void }) {
   return (
-    <section aria-label="App locked" className="rounded-3xl border border-stone-200/80 bg-white p-6 text-center sm:p-10">
+    <section id="app-locked" aria-label="App locked" className="scroll-mt-28 rounded-3xl border border-stone-200/80 bg-white p-6 text-center sm:p-10">
       <p className="text-3xl" aria-hidden="true">🔒</p>
       <h2 className="mt-3 text-2xl font-extrabold tracking-tight">The app is behind Get Access.</h2>
       <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-stone-600">
@@ -1009,6 +1009,59 @@ export default function Home() {
   const [liveError, setLiveError] = useState<string | null>(null);
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [pendingTarget, setPendingTarget] = useState<string | null>(null);
+  const hashHandledRef = useRef(false);
+
+  // Gated app sections: they are NOT rendered at all while logged out, so a
+  // plain <a href="#analyser"> has no target in the DOM and clicking it only
+  // changes the URL hash with no visible effect. Every gated link therefore
+  // goes through this handler: logged in -> smooth-scroll to the real
+  // section; logged out -> open the Get Access modal (and remember where the
+  // user wanted to go, so a successful login lands them there).
+  const GATED_IDS = ["analyser", "tape", "digest", "portfolio", "paper", "playbooks", "roadmap"];
+
+  const scrollToTarget = (targetId: string) => {
+    const tryScroll = (attempts: number) => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth" });
+      } else if (attempts > 0) {
+        // Sections render after `authed` flips true; retry briefly.
+        setTimeout(() => tryScroll(attempts - 1), 80);
+      }
+    };
+    tryScroll(12);
+  };
+
+  const handleGatedClick = (e: React.MouseEvent, targetId: string) => {
+    e.preventDefault();
+    if (authed) {
+      window.history.replaceState(null, "", `#${targetId}`);
+      scrollToTarget(targetId);
+    } else {
+      setPendingTarget(targetId);
+      setLoginOpen(true);
+    }
+  };
+
+  // Direct hash load (e.g. /#paper): logged in -> scroll to the section;
+  // logged out -> open Get Access instead of sitting silently at the hero.
+  useEffect(() => {
+    if (authed === null || hashHandledRef.current) return;
+    hashHandledRef.current = true;
+    const hash = window.location.hash.replace("#", "");
+    if (!GATED_IDS.includes(hash)) return;
+    if (authed) {
+      scrollToTarget(hash);
+    } else {
+      // Defer out of the effect body (lint: no synchronous setState in effects).
+      setTimeout(() => {
+        setPendingTarget(hash);
+        setLoginOpen(true);
+      }, 0);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authed]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1063,19 +1116,20 @@ export default function Home() {
           </a>
           <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium text-stone-600" aria-label="Sections">
             <a href="#what-you-get" className="rounded px-1 py-1 hover:text-emerald-800">What you get</a>
-            <a href="#analyser" className="rounded px-1 py-1 hover:text-emerald-800">Analyser</a>
-            <a href="#tape" className="rounded px-1 py-1 hover:text-emerald-800">Tape</a>
-            <a href="#digest" className="rounded px-1 py-1 hover:text-emerald-800">Digest</a>
-            <a href="#portfolio" className="rounded px-1 py-1 hover:text-emerald-800">Portfolio</a>
-            <a href="#paper" className="rounded px-1 py-1 hover:text-emerald-800">Paper Trading</a>
-            <a href="#playbooks" className="rounded px-1 py-1 hover:text-emerald-800">Playbooks</a>
+            <a href="#analyser" onClick={(e) => handleGatedClick(e, "analyser")} className="rounded px-1 py-1 hover:text-emerald-800">Analyser</a>
+            <a href="#tape" onClick={(e) => handleGatedClick(e, "tape")} className="rounded px-1 py-1 hover:text-emerald-800">Tape</a>
+            <a href="#digest" onClick={(e) => handleGatedClick(e, "digest")} className="rounded px-1 py-1 hover:text-emerald-800">Digest</a>
+            <a href="#portfolio" onClick={(e) => handleGatedClick(e, "portfolio")} className="rounded px-1 py-1 hover:text-emerald-800">Portfolio</a>
+            <a href="#paper" onClick={(e) => handleGatedClick(e, "paper")} className="rounded px-1 py-1 hover:text-emerald-800">Paper Trading</a>
+            <a href="#playbooks" onClick={(e) => handleGatedClick(e, "playbooks")} className="rounded px-1 py-1 hover:text-emerald-800">Playbooks</a>
             <a href="#faq" className="rounded px-1 py-1 hover:text-emerald-800">FAQ</a>
-            <a href="#roadmap" className="rounded px-1 py-1 hover:text-emerald-800">Roadmap</a>
+            <a href="#roadmap" onClick={(e) => handleGatedClick(e, "roadmap")} className="rounded px-1 py-1 hover:text-emerald-800">Roadmap</a>
           </nav>
           {authed ? (
             <span className="ml-auto hidden items-center gap-2 sm:inline-flex">
               <a
                 href="#analyser"
+                onClick={(e) => handleGatedClick(e, "analyser")}
                 className="inline-flex min-h-10 items-center rounded-full bg-emerald-800 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-900"
               >
                 Open analyser →
@@ -1114,6 +1168,7 @@ export default function Home() {
           <div className="mt-6 flex flex-wrap gap-3">
             <a
               href="#analyser"
+              onClick={(e) => handleGatedClick(e, "analyser")}
               className="inline-flex min-h-12 items-center rounded-full bg-emerald-800 px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-900"
             >
               Analyse a ticker →
@@ -1128,6 +1183,7 @@ export default function Home() {
             )}
             <a
               href="#paper"
+              onClick={(e) => handleGatedClick(e, "paper")}
               className="inline-flex min-h-12 items-center rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-bold text-stone-800 hover:border-emerald-700"
             >
               Try paper trading — PKR 1M virtual
@@ -1237,6 +1293,7 @@ export default function Home() {
           </p>
           <a
             href="#analyser"
+            onClick={(e) => handleGatedClick(e, "analyser")}
             className="mt-5 inline-flex min-h-12 items-center rounded-full bg-white px-6 py-3 text-sm font-bold text-emerald-950 hover:bg-emerald-100"
           >
             Analyse a ticker →
@@ -1313,7 +1370,12 @@ export default function Home() {
           onSuccess={() => {
             setLoginOpen(false);
             setAuthed(true);
-            document.getElementById("analyser")?.scrollIntoView({ behavior: "smooth" });
+            // Land the user where they were trying to go (default: analyser).
+            // Sections only render after `authed` flips, so retry until the
+            // target exists in the DOM.
+            const target = pendingTarget ?? "analyser";
+            setPendingTarget(null);
+            scrollToTarget(target);
           }}
         />
       )}
