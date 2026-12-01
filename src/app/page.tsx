@@ -1109,34 +1109,34 @@ export default function Home() {
   return (
     <div className="min-h-full bg-[#f8f7f4] text-stone-900">
       <header className="sticky top-0 z-20 border-b border-stone-200/80 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-          <a href="#top" className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-800 text-sm font-extrabold text-white">P</span>
-            PSX Copilot
+        <div className="mx-auto flex h-14 max-w-7xl flex-nowrap items-center gap-2 px-4 sm:gap-3">
+          <a href="#top" className="flex shrink-0 items-center gap-2 text-base font-extrabold tracking-tight sm:text-lg">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-800 text-sm font-extrabold text-white">P</span>
+            <span className="hidden whitespace-nowrap min-[420px]:inline">PSX Copilot</span>
           </a>
-          <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium text-stone-600" aria-label="Sections">
-            <a href="#what-you-get" className="rounded px-1 py-1 hover:text-emerald-800">What you get</a>
-            <a href="#analyser" onClick={(e) => handleGatedClick(e, "analyser")} className="rounded px-1 py-1 hover:text-emerald-800">Analyser</a>
-            <a href="#tape" onClick={(e) => handleGatedClick(e, "tape")} className="rounded px-1 py-1 hover:text-emerald-800">Tape</a>
-            <a href="#digest" onClick={(e) => handleGatedClick(e, "digest")} className="rounded px-1 py-1 hover:text-emerald-800">Digest</a>
-            <a href="#portfolio" onClick={(e) => handleGatedClick(e, "portfolio")} className="rounded px-1 py-1 hover:text-emerald-800">Portfolio</a>
-            <a href="#paper" onClick={(e) => handleGatedClick(e, "paper")} className="rounded px-1 py-1 hover:text-emerald-800">Paper Trading</a>
-            <a href="#playbooks" onClick={(e) => handleGatedClick(e, "playbooks")} className="rounded px-1 py-1 hover:text-emerald-800">Playbooks</a>
-            <a href="#faq" className="rounded px-1 py-1 hover:text-emerald-800">FAQ</a>
-            <a href="#roadmap" onClick={(e) => handleGatedClick(e, "roadmap")} className="rounded px-1 py-1 hover:text-emerald-800">Roadmap</a>
+          <nav className="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-x-1 overflow-x-auto text-[13px] font-medium whitespace-nowrap text-stone-600 sm:gap-x-2 sm:text-sm" aria-label="Sections">
+            <a href="#what-you-get" className="shrink-0 rounded px-1.5 py-1 hover:text-emerald-800">What you get</a>
+            <a href="#analyser" onClick={(e) => handleGatedClick(e, "analyser")} className="shrink-0 rounded px-1.5 py-1 hover:text-emerald-800">Analyser</a>
+            <a href="#tape" onClick={(e) => handleGatedClick(e, "tape")} className="shrink-0 rounded px-1.5 py-1 hover:text-emerald-800">Tape</a>
+            <a href="#digest" onClick={(e) => handleGatedClick(e, "digest")} className="shrink-0 rounded px-1.5 py-1 hover:text-emerald-800">Digest</a>
+            <a href="#portfolio" onClick={(e) => handleGatedClick(e, "portfolio")} className="shrink-0 rounded px-1.5 py-1 hover:text-emerald-800">Portfolio</a>
+            <a href="#paper" onClick={(e) => handleGatedClick(e, "paper")} className="shrink-0 rounded px-1.5 py-1 hover:text-emerald-800">Paper Trading</a>
+            <a href="#playbooks" onClick={(e) => handleGatedClick(e, "playbooks")} className="shrink-0 rounded px-1.5 py-1 hover:text-emerald-800">Playbooks</a>
+            <a href="#faq" className="shrink-0 rounded px-1.5 py-1 hover:text-emerald-800">FAQ</a>
+            <a href="#roadmap" onClick={(e) => handleGatedClick(e, "roadmap")} className="shrink-0 rounded px-1.5 py-1 hover:text-emerald-800">Roadmap</a>
           </nav>
           {authed ? (
-            <span className="ml-auto hidden items-center gap-2 sm:inline-flex">
+            <span className="flex shrink-0 items-center gap-2">
               <a
                 href="#analyser"
                 onClick={(e) => handleGatedClick(e, "analyser")}
-                className="inline-flex min-h-10 items-center rounded-full bg-emerald-800 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-900"
+                className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full bg-emerald-800 px-3 text-xs font-bold text-white hover:bg-emerald-900 sm:h-10 sm:px-4 sm:text-sm"
               >
                 Open analyser →
               </a>
               <button
                 onClick={logOut}
-                className="inline-flex min-h-10 items-center rounded-full border border-stone-300 px-4 py-2 text-sm font-bold text-stone-700 hover:border-stone-900"
+                className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-stone-300 px-3 text-xs font-bold text-stone-700 hover:border-stone-900 sm:h-10 sm:px-4 sm:text-sm"
               >
                 Log out
               </button>
@@ -1144,7 +1144,7 @@ export default function Home() {
           ) : (
             <button
               onClick={() => setLoginOpen(true)}
-              className="ml-auto hidden min-h-10 items-center rounded-full bg-emerald-800 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-900 sm:inline-flex"
+              className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full bg-emerald-800 px-3 text-xs font-bold text-white hover:bg-emerald-900 sm:h-10 sm:px-4 sm:text-sm"
             >
               Get Access
             </button>
@@ -1189,7 +1189,7 @@ export default function Home() {
               Try paper trading — PKR 1M virtual
             </a>
           </div>
-          <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <dl className="mt-8 grid grid-cols-2 items-stretch gap-3 sm:grid-cols-4">
             {[
               ["30", "tickers researched"],
               ["6", "kill-switch checks per ticker"],
@@ -1216,7 +1216,7 @@ export default function Home() {
             No tips, no Telegram rumours, no ten tabs open. You get a system, applied to every ticker, with the reasons
             shown — so you can decide for yourself.
           </p>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-5 grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {[
               ["30-ticker analyser", "Pick any of 30 researched stocks — 15 blue chips and 15 penny names. You get a verdict (Accumulate, Trade, Monitor, Avoid), a 0–100 score, the thesis in plain words, the risks, and the entry idea."],
               ["Kill-switch audit", "A 12-minute forensic check on every ticker — auditor opinion, debt, cash flow, earnings quality, free float, market-cap maths. If it fails, the app says so plainly and blocks the trade."],
@@ -1235,7 +1235,7 @@ export default function Home() {
         </section>
 
         {/* How it works — 3 steps, plain language. */}
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid items-stretch gap-3 sm:grid-cols-3">
           {[
             ["1 · Search", "Pick a ticker", "Search OGDC, PIBTL or any of the 30 researched names — blue chips and the penny vault."],
             ["2 · Read the verdict", "Score, verdict, reasons", "A 0–100 app-derived score, the kill-switch audit, and what would have to change for the verdict to change."],

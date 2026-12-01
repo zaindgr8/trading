@@ -42,6 +42,16 @@ body {
   border-radius: 4px;
 }
 
+/* Horizontally scrollable single-line rows (e.g. the navbar link row):
+   scrolls without wrapping and without a visible scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @keyframes fade-up {
   from {
     opacity: 0;
