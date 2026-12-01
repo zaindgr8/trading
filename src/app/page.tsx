@@ -7,7 +7,6 @@ import {
   PENNY_VAULT,
   getTicker,
   killSwitchFailed,
-  killSwitchPassed,
   type Ticker,
 } from "@/data/tickers";
 import { MARKET_TOTALS, UIN, NDM_FLAGS, TAPE_NOTES } from "@/data/tape";
@@ -52,6 +51,62 @@ const VERDICT_STYLE: Record<string, string> = {
   "Strict Avoid": "bg-red-100 text-red-900 border-red-300",
 };
 
+const VERDICT_BLURB: Record<string, string> = {
+  Accumulate: "Worth building a position in — on pullbacks, with the kill-switch passed.",
+  Trade: "A timing play, not a core holding — buy the cycle, book profits into strength.",
+  Monitor: "Not a buy yet — watch the trigger named in the thesis before acting.",
+  Avoid: "Stay away for now — the risks or the structure outweigh the story.",
+  "Strict Avoid": "Do not touch at any price until the red flags are cleared.",
+};
+
+/** Circular score gauge — the 0–100 app-derived score, made glanceable. */
+function ScoreRing({ score, verdict }: { score: number; verdict: string }) {
+  const r = 34;
+  const c = 2 * Math.PI * r;
+  const off = c - (score / 100) * c;
+  const color =
+    verdict === "Strict Avoid" || verdict === "Avoid"
+      ? "#dc2626"
+      : verdict === "Monitor"
+        ? "#0284c7"
+        : verdict === "Trade"
+          ? "#d97706"
+          : "#0b6b4f";
+  return (
+    <div className="flex items-center gap-4">
+      <svg width="88" height="88" viewBox="0 0 88 88" role="img" aria-label={`System score ${score} out of 100`}>
+        <circle cx="44" cy="44" r={r} fill="none" stroke="#e7e5e4" strokeWidth="8" />
+        <circle
+          cx="44"
+          cy="44"
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={off}
+          transform="rotate(-90 44 44)"
+        />
+        <text x="44" y="41" textAnchor="middle" fontSize="20" fontWeight="800" fill="#14201b">
+          {score}
+        </text>
+        <text x="44" y="56" textAnchor="middle" fontSize="10" fill="#78716c">
+          / 100
+        </text>
+      </svg>
+      <div>
+        <p className="text-xs font-bold uppercase tracking-wide text-stone-500">System score</p>
+        <p className="mt-1 text-sm font-semibold text-stone-800">{VERDICT_BLURB[verdict]}</p>
+        <p className="mt-1 text-xs leading-relaxed text-stone-500">
+          App-derived from the system&apos;s checks (verdict, kill-switch, tape, valuation). Not a figure from the
+          lessons, not a live price.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function fmt(n: number | null | undefined, digits = 2): string {
   if (n === null || n === undefined || Number.isNaN(n)) return "—";
   return n.toLocaleString("en-PK", {
@@ -62,20 +117,25 @@ function fmt(n: number | null | undefined, digits = 2): string {
 
 function Section({
   id,
+  kicker,
   title,
   sub,
   children,
 }: {
   id: string;
+  kicker?: string;
   title: string;
   sub?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-24 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
-      <h2 className="text-xl font-bold text-zinc-900">{title}</h2>
-      {sub && <p className="mt-1 text-sm text-zinc-600">{sub}</p>}
-      <div className="mt-4">{children}</div>
+    <section id={id} className="scroll-mt-28 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(20,32,27,0.05)] sm:p-7">
+      {kicker && (
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700">{kicker}</p>
+      )}
+      <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-stone-900">{title}</h2>
+      {sub && <p className="mt-1 max-w-3xl text-sm leading-relaxed text-stone-600">{sub}</p>}
+      <div className="mt-5">{children}</div>
     </section>
   );
 }
@@ -83,21 +143,24 @@ function Section({
 function LiveBanner({ live, liveError }: { live: LiveData | null; liveError: string | null }) {
   const kse = live?.indices.find((i) => i.indexId === "KSE100");
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-zinc-900 p-5 text-white shadow-sm">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
+    <div className="rounded-3xl bg-emerald-950 p-5 text-white shadow-lg sm:p-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-zinc-400">Live market — delayed</p>
-          <p className="mt-1 text-3xl font-extrabold">
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-300">
+            <span className="animate-pulse-dot inline-block h-2 w-2 rounded-full bg-emerald-400" />
+            Market — delayed, not real-time
+          </p>
+          <p className="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl">
             KSE-100 {kse ? fmt(kse.value, 0) : "—"}
             {kse?.change != null && (
-              <span className={`ml-3 text-lg font-bold ${kse.change >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+              <span className={`ml-3 align-middle text-lg font-bold ${kse.change >= 0 ? "text-emerald-400" : "text-red-400"}`}>
                 {kse.change >= 0 ? "+" : ""}
                 {fmt(kse.change, 0)}
               </span>
             )}
           </p>
         </div>
-        <div className="text-right text-xs text-zinc-400">
+        <div className="text-left text-xs leading-relaxed text-emerald-100/80 sm:text-right">
           {live ? (
             <>
               <p>As of: {kse?.timestamp ?? live.fetchedAt}</p>
@@ -108,13 +171,13 @@ function LiveBanner({ live, liveError }: { live: LiveData | null; liveError: str
           )}
         </div>
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-zinc-400">
-        Source: PSX Lens (api.psxlens.com), source data PSX. Prices are <strong className="text-zinc-200">delayed</strong>,
+      <p className="mt-4 border-t border-white/10 pt-3 text-xs leading-relaxed text-emerald-100/70">
+        Source: PSX Lens (api.psxlens.com), source data PSX. Prices are <strong className="text-white">delayed</strong>,
         published after the 15:30 PKT close — not real-time ticks. No official public PSX API exists; real-time ticks need a
         pyPSX key (see README). If live data fails, this app falls back to the labelled 1 Dec 2026 snapshot — never invented prices.
       </p>
       {!live && liveError && (
-        <p className="mt-2 rounded-lg bg-red-900/60 px-3 py-2 text-xs text-red-100">
+        <p className="mt-3 rounded-xl bg-red-900/60 px-3 py-2 text-xs text-red-100">
           Live fetch failed ({liveError}). Showing the last-known snapshot below — labelled as such.
         </p>
       )}
@@ -122,19 +185,156 @@ function LiveBanner({ live, liveError }: { live: LiveData | null; liveError: str
   );
 }
 
+/** Get Access — single-user login modal. Credentials are checked server-side
+ *  against env vars (src/app/api/access/route.ts); nothing is hardcoded here. */
+function LoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(typeof data?.error === "string" ? data.error : "Login failed. Try again.");
+        return;
+      }
+      onSuccess();
+    } catch {
+      setError("Could not reach the server. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/60 p-4 sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Get Access — log in"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-extrabold tracking-tight">Get Access</h2>
+            <p className="mt-1 text-sm text-stone-600">
+              Log in to open the analyser, tape, portfolio and paper trading. The landing page stays public.
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close login"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-stone-300 text-lg font-bold hover:border-stone-900"
+          >
+            ×
+          </button>
+        </div>
+        <form onSubmit={submit} className="mt-5 space-y-3">
+          <div>
+            <label htmlFor="access-username" className="text-xs font-bold uppercase tracking-wide text-stone-500">
+              Username
+            </label>
+            <input
+              id="access-username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+              required
+              className="mt-1 min-h-12 w-full rounded-xl border border-stone-300 px-4 py-3 text-sm outline-none focus:border-emerald-700"
+            />
+          </div>
+          <div>
+            <label htmlFor="access-password" className="text-xs font-bold uppercase tracking-wide text-stone-500">
+              Password
+            </label>
+            <input
+              id="access-password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              required
+              className="mt-1 min-h-12 w-full rounded-xl border border-stone-300 px-4 py-3 text-sm outline-none focus:border-emerald-700"
+            />
+          </div>
+          {error && (
+            <p role="alert" className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">
+              {error}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={busy}
+            className="min-h-12 w-full rounded-full bg-emerald-800 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-900 disabled:opacity-60"
+          >
+            {busy ? "Checking…" : "Get Access"}
+          </button>
+          <p className="text-center text-xs text-stone-500">Single-user access — credentials are set by the site owner.</p>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/** Shown in place of the app sections until the visitor logs in. */
+function LockedApp({ onGetAccess }: { onGetAccess: () => void }) {
+  return (
+    <section aria-label="App locked" className="rounded-3xl border border-stone-200/80 bg-white p-6 text-center sm:p-10">
+      <p className="text-3xl" aria-hidden="true">🔒</p>
+      <h2 className="mt-3 text-2xl font-extrabold tracking-tight">The app is behind Get Access.</h2>
+      <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-stone-600">
+        The analyser, tape tool, digest, portfolio tracker and paper trading are for logged-in users. Log in to open them —
+        everything you saw above stays free to read.
+      </p>
+      <button
+        onClick={onGetAccess}
+        className="mt-5 inline-flex min-h-12 items-center rounded-full bg-emerald-800 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-900"
+      >
+        Get Access
+      </button>
+    </section>
+  );
+}
+
 function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "core" | "satellite" | "accumulate" | "avoid">("all");
   const [selected, setSelected] = useState<Ticker>(TICKERS[0]);
   const matches = useMemo(() => {
     const q = query.trim().toUpperCase();
-    if (!q) return TICKERS;
-    return TICKERS.filter(
-      (t) => t.symbol.includes(q) || t.name.toUpperCase().includes(q),
-    );
-  }, [query]);
+    return TICKERS.filter((t) => {
+      if (filter === "core" && t.sleeve !== "core") return false;
+      if (filter === "satellite" && t.sleeve !== "satellite") return false;
+      if (filter === "accumulate" && t.verdict !== "Accumulate") return false;
+      if (filter === "avoid" && t.verdict !== "Avoid" && t.verdict !== "Strict Avoid") return false;
+      if (!q) return true;
+      return t.symbol.includes(q) || t.name.toUpperCase().includes(q);
+    });
+  }, [query, filter]);
   const live = liveMap.get(selected.symbol);
   const uin = UIN[selected.symbol];
   const fails = killSwitchFailed(selected);
+  const FILTERS: { key: typeof filter; label: string }[] = [
+    { key: "all", label: "All 30" },
+    { key: "core", label: "Core" },
+    { key: "satellite", label: "Satellite" },
+    { key: "accumulate", label: "Accumulate" },
+    { key: "avoid", label: "Avoid" },
+  ];
 
   return (
     <div>
@@ -143,12 +343,14 @@ function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search ticker or company — e.g. OGDC, PIBTL, Meezan…"
-          className="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm outline-none focus:border-zinc-900"
+          aria-label="Search ticker or company"
+          className="min-h-12 w-full rounded-xl border border-stone-300 bg-stone-50 px-4 py-3 text-base outline-none focus:border-emerald-700 focus:bg-white sm:text-sm"
         />
         <select
           value={selected.symbol}
           onChange={(e) => setSelected(getTicker(e.target.value) ?? TICKERS[0])}
-          className="rounded-xl border border-zinc-300 px-3 py-2.5 text-sm"
+          aria-label="Choose a ticker"
+          className="min-h-12 rounded-xl border border-stone-300 bg-white px-3 py-3 text-sm"
         >
           {matches.map((t) => (
             <option key={t.symbol} value={t.symbol}>
@@ -156,6 +358,25 @@ function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
             </option>
           ))}
         </select>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filter tickers">
+        {FILTERS.map((f) => (
+          <button
+            key={f.key}
+            onClick={() => setFilter(f.key)}
+            aria-pressed={filter === f.key}
+            className={`min-h-10 rounded-full border px-4 py-2 text-xs font-bold ${
+              filter === f.key
+                ? "border-emerald-800 bg-emerald-800 text-white"
+                : "border-stone-300 bg-white text-stone-700 hover:border-emerald-700"
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+        <span className="self-center text-xs text-stone-500">
+          {matches.length} of 30 tickers{query ? ` matching “${query.trim()}”` : ""}
+        </span>
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
@@ -196,13 +417,8 @@ function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
         </div>
 
         <div className="space-y-3">
-          <div className="rounded-xl border border-zinc-200 p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">System score</p>
-            <p className="mt-1 text-4xl font-extrabold">{selected.score}<span className="text-lg text-zinc-400">/100</span></p>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-              App-derived score from the system&apos;s checks (verdict, kill-switch, tape, valuation).
-              Not a figure from the lessons, not a live price.
-            </p>
+          <div className="rounded-xl border border-stone-200 bg-stone-50 p-4">
+            <ScoreRing score={selected.score} verdict={selected.verdict} />
           </div>
           <div className="rounded-xl border border-zinc-200 p-4">
             <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Live quote (delayed)</p>
@@ -264,16 +480,20 @@ function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
 
       <div className="mt-4">
         <h4 className="font-bold">All 30 tickers</h4>
+        <p className="text-xs text-stone-500">Tap any ticker to open its full report. The list follows your search and filters above.</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {TICKERS.map((t) => (
+          {matches.map((t) => (
             <button
               key={t.symbol}
               onClick={() => setSelected(t)}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold ${t.symbol === selected.symbol ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 hover:border-zinc-900"}`}
+              className={`min-h-10 rounded-full border px-3 py-2 text-xs font-semibold ${t.symbol === selected.symbol ? "border-emerald-800 bg-emerald-800 text-white" : "border-stone-300 bg-white hover:border-emerald-700"}`}
             >
               {t.symbol} · {t.score}
             </button>
           ))}
+          {matches.length === 0 && (
+            <p className="text-sm text-stone-500">No tickers match that search. Try a symbol like OGDC or a name like Meezan.</p>
+          )}
         </div>
       </div>
     </div>
@@ -323,10 +543,23 @@ function TapeSection() {
               const u = UIN[t.symbol];
               const ch = u.dec1 - u.nov30;
               return (
-                <tr key={t.symbol} className="border-b border-zinc-100">
+                <tr key={t.symbol} className="border-b border-stone-100">
                   <td className="py-1.5 pr-2 font-semibold">{t.symbol}</td>
-                  <td className="py-1.5 pr-2">{u.nov30}%</td>
-                  <td className="py-1.5 pr-2">{u.dec1}%</td>
+                  <td className="py-1.5 pr-2">
+                    <span className="mr-2 inline-block h-2 w-16 overflow-hidden rounded-full bg-stone-200 align-middle">
+                      <span className="block h-full rounded-full bg-stone-400" style={{ width: `${u.nov30}%` }} />
+                    </span>
+                    {u.nov30}%
+                  </td>
+                  <td className="py-1.5 pr-2">
+                    <span className="mr-2 inline-block h-2 w-16 overflow-hidden rounded-full bg-stone-200 align-middle">
+                      <span
+                        className={`block h-full rounded-full ${u.dec1 >= 65 ? "bg-emerald-600" : "bg-amber-500"}`}
+                        style={{ width: `${u.dec1}%` }}
+                      />
+                    </span>
+                    {u.dec1}%
+                  </td>
                   <td className={`py-1.5 pr-2 font-semibold ${ch >= 0 ? "text-emerald-700" : "text-red-700"}`}>
                     {ch >= 0 ? "+" : ""}{ch}pp
                   </td>
@@ -458,7 +691,7 @@ function PortfolioSection({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
             <input type="checkbox" checked={borrowed} onChange={(e) => setBorrowed(e.target.checked)} />
             Bought on margin / borrowed money
           </label>
-          <button onClick={addHolding} className="rounded-lg bg-zinc-900 px-4 py-2 font-semibold text-white">Add</button>
+          <button onClick={addHolding} className="rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white">Add</button>
         </div>
         {borrowed && (
           <p className="mt-2 rounded-lg bg-red-50 border border-red-300 px-3 py-2 text-xs font-semibold text-red-800">
@@ -537,7 +770,7 @@ function PortfolioSection({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
               setDivLog((d) => [...d, { id: Date.now(), symbol: divSymbol, amount: a, reinvested: divReinvested }]);
               setDivAmount("");
             }}
-            className="rounded-lg bg-zinc-900 px-4 py-2 font-semibold text-white"
+            className="rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white"
           >
             Log dividend
           </button>
@@ -660,7 +893,7 @@ function PaperTradingSection({ liveMap, liveReady }: { liveMap: Map<string, Live
               return (
                 <li key={p.symbol} className="flex flex-wrap items-center gap-3">
                   <span><strong>{p.symbol}</strong> · {p.shares} @ Rs {fmt(p.buyPrice)} → now Rs {fmt(price)}</span>
-                  <button onClick={() => sell(p)} className="rounded-lg bg-zinc-900 px-3 py-1 text-xs font-semibold text-white">Paper sell</button>
+                  <button onClick={() => sell(p)} className="rounded-lg bg-emerald-800 px-3 py-1 text-xs font-semibold text-white">Paper sell</button>
                 </li>
               );
             })}
@@ -774,6 +1007,28 @@ function PlaybooksSection() {
 export default function Home() {
   const [live, setLive] = useState<LiveData | null>(null);
   const [liveError, setLiveError] = useState<string | null>(null);
+  const [authed, setAuthed] = useState<boolean | null>(null);
+  const [loginOpen, setLoginOpen] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/access")
+      .then((r) => r.json())
+      .then((d: { authed?: boolean }) => {
+        if (!cancelled) setAuthed(!!d.authed);
+      })
+      .catch(() => {
+        if (!cancelled) setAuthed(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const logOut = async () => {
+    await fetch("/api/access", { method: "DELETE" }).catch(() => {});
+    setAuthed(false);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -799,65 +1054,229 @@ export default function Home() {
   );
 
   return (
-    <div className="min-h-full bg-zinc-50 text-zinc-900">
-      <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
-          <a href="#top" className="text-lg font-extrabold">PSX Copilot</a>
-          <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium text-zinc-600">
-            <a href="#analyser" className="hover:text-zinc-900">Analyser</a>
-            <a href="#tape" className="hover:text-zinc-900">Tape</a>
-            <a href="#digest" className="hover:text-zinc-900">Digest</a>
-            <a href="#portfolio" className="hover:text-zinc-900">Portfolio</a>
-            <a href="#paper" className="hover:text-zinc-900">Paper Trading</a>
-            <a href="#playbooks" className="hover:text-zinc-900">Playbooks</a>
-            <a href="#roadmap" className="hover:text-zinc-900">Roadmap</a>
+    <div className="min-h-full bg-[#f8f7f4] text-stone-900">
+      <header className="sticky top-0 z-20 border-b border-stone-200/80 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+          <a href="#top" className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-800 text-sm font-extrabold text-white">P</span>
+            PSX Copilot
+          </a>
+          <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium text-stone-600" aria-label="Sections">
+            <a href="#what-you-get" className="rounded px-1 py-1 hover:text-emerald-800">What you get</a>
+            <a href="#analyser" className="rounded px-1 py-1 hover:text-emerald-800">Analyser</a>
+            <a href="#tape" className="rounded px-1 py-1 hover:text-emerald-800">Tape</a>
+            <a href="#digest" className="rounded px-1 py-1 hover:text-emerald-800">Digest</a>
+            <a href="#portfolio" className="rounded px-1 py-1 hover:text-emerald-800">Portfolio</a>
+            <a href="#paper" className="rounded px-1 py-1 hover:text-emerald-800">Paper Trading</a>
+            <a href="#playbooks" className="rounded px-1 py-1 hover:text-emerald-800">Playbooks</a>
+            <a href="#faq" className="rounded px-1 py-1 hover:text-emerald-800">FAQ</a>
+            <a href="#roadmap" className="rounded px-1 py-1 hover:text-emerald-800">Roadmap</a>
           </nav>
+          {authed ? (
+            <span className="ml-auto hidden items-center gap-2 sm:inline-flex">
+              <a
+                href="#analyser"
+                className="inline-flex min-h-10 items-center rounded-full bg-emerald-800 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-900"
+              >
+                Open analyser →
+              </a>
+              <button
+                onClick={logOut}
+                className="inline-flex min-h-10 items-center rounded-full border border-stone-300 px-4 py-2 text-sm font-bold text-stone-700 hover:border-stone-900"
+              >
+                Log out
+              </button>
+            </span>
+          ) : (
+            <button
+              onClick={() => setLoginOpen(true)}
+              className="ml-auto hidden min-h-10 items-center rounded-full bg-emerald-800 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-900 sm:inline-flex"
+            >
+              Get Access
+            </button>
+          )}
         </div>
       </header>
 
-      <main id="top" className="mx-auto max-w-6xl space-y-5 px-4 py-6">
-        <div>
-          <h1 className="text-3xl font-extrabold">PSX Copilot</h1>
-          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-zinc-600">
-            An analyst in your pocket for the Pakistan Stock Exchange: type a ticker, get the full 6-stage research verdict —
-            forensics, valuation, tape, corporate actions — in plain language, with a score and the exact reasons.
-            Built on the 12-phase PSX system. {DISCLAIMER}
+      <main id="top" className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:py-10">
+        {/* Hero — the startup front door: one promise, one action, proof points. */}
+        <div className="animate-fade-up">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">
+            Built on a 12-phase PSX system · Research, not advice
           </p>
+          <h1 className="mt-3 max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+            An analyst in your pocket for the <span className="text-emerald-800">PSX</span>.
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-stone-600 sm:text-lg">
+            Type any ticker and get the full research verdict — forensics, valuation, tape, corporate actions — in plain
+            language, with a score and the exact reasons. No tips, no rumours, no guesswork.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <a
+              href="#analyser"
+              className="inline-flex min-h-12 items-center rounded-full bg-emerald-800 px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-900"
+            >
+              Analyse a ticker →
+            </a>
+            {!authed && (
+              <button
+                onClick={() => setLoginOpen(true)}
+                className="inline-flex min-h-12 items-center rounded-full border-2 border-emerald-800 bg-white px-6 py-3 text-sm font-bold text-emerald-900 hover:bg-emerald-50"
+              >
+                Get Access
+              </button>
+            )}
+            <a
+              href="#paper"
+              className="inline-flex min-h-12 items-center rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-bold text-stone-800 hover:border-emerald-700"
+            >
+              Try paper trading — PKR 1M virtual
+            </a>
+          </div>
+          <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              ["30", "tickers researched"],
+              ["6", "kill-switch checks per ticker"],
+              ["2 days", "of real NCCPL tape data"],
+              ["PKR 1M", "virtual paper-trading cash"],
+            ].map(([big, small]) => (
+              <div key={small} className="rounded-2xl border border-stone-200/80 bg-white p-4">
+                <dt className="text-2xl font-extrabold tracking-tight text-emerald-900">{big}</dt>
+                <dd className="mt-0.5 text-xs leading-snug text-stone-500">{small}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
         <LiveBanner live={live} liveError={liveError} />
 
-        <Section id="analyser" title="Ticker analyser" sub="30 tickers: 15 blue chips (core) + 15 penny vault (satellite). Scores are the app's own derivation — not lesson figures, not live prices.">
+        {/* What you get — the offer, in plain language. No pricing, product first. */}
+        <section id="what-you-get" aria-label="What you get" className="animate-fade-up scroll-mt-28">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">What you get</p>
+          <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
+            Everything you need to research a PSX stock — in one place.
+          </h2>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-stone-600">
+            No tips, no Telegram rumours, no ten tabs open. You get a system, applied to every ticker, with the reasons
+            shown — so you can decide for yourself.
+          </p>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              ["30-ticker analyser", "Pick any of 30 researched stocks — 15 blue chips and 15 penny names. You get a verdict (Accumulate, Trade, Monitor, Avoid), a 0–100 score, the thesis in plain words, the risks, and the entry idea."],
+              ["Kill-switch audit", "A 12-minute forensic check on every ticker — auditor opinion, debt, cash flow, earnings quality, free float, market-cap maths. If it fails, the app says so plainly and blocks the trade."],
+              ["Real NCCPL tape tool", "Real settlement data from NCCPL for 30 Nov & 1 Dec 2026 — who actually took delivery, and who was just day-trading. With the warning that high settlement alone is never a buy."],
+              ["Daily digest", "A short daily briefing: what the market did, what the tape says, and which corporate actions need your attention — with the exact protocol for each one."],
+              ["Portfolio tracker", "Add your holdings and see your core 60–70% / satellite 30–40% balance, whether each position can exit in one session, and a dividend log that keeps you reinvesting 100%. No margin — the guardrail blocks it."],
+              ["Paper trading — PKR 1M virtual", "Practise the exact same rules with PKR 1,000,000 of virtual cash. The scanner only buys on Quadrant-1 tape plus a passed kill-switch — and tells you why it blocked everything else. No real money, no broker connection."],
+              ["Playbooks & ratios glossary", "The valuation playbook by sector, the corporate-actions playbook (rights, buybacks, bonus, splits, IPOs, dividends), the Shariah screen, and 13 ratios explained in plain language."],
+            ].map(([title, body]) => (
+              <div key={title} className="rounded-2xl border border-stone-200/80 bg-white p-5">
+                <p className="font-bold">{title}</p>
+                <p className="mt-1 text-sm leading-relaxed text-stone-600">{body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* How it works — 3 steps, plain language. */}
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[
+            ["1 · Search", "Pick a ticker", "Search OGDC, PIBTL or any of the 30 researched names — blue chips and the penny vault."],
+            ["2 · Read the verdict", "Score, verdict, reasons", "A 0–100 app-derived score, the kill-switch audit, and what would have to change for the verdict to change."],
+            ["3 · Check the tape", "Then practise, free", "See real NCCPL settlement before you act — then test the same rules with PKR 1M of paper money."],
+          ].map(([step, title, body]) => (
+            <div key={step} className="rounded-2xl border border-stone-200/80 bg-white p-5">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700">{step}</p>
+              <p className="mt-2 font-bold">{title}</p>
+              <p className="mt-1 text-sm leading-relaxed text-stone-600">{body}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Who it is for — new PSX investors who need a system, not tips. */}
+        <section aria-label="Who it is for" className="rounded-3xl border border-stone-200/80 bg-white p-5 sm:p-7">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">Who it is for</p>
+          <h2 className="mt-1 text-2xl font-extrabold tracking-tight">Built for new PSX investors who want a system — not tips.</h2>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-stone-600">
+            If you are starting out on the Pakistan Stock Exchange and you are tired of WhatsApp rumours, “hot tips” and
+            charts you do not understand, this is for you. PSX Copilot gives you the same checklist a serious analyst runs —
+            forensics first, valuation second, tape last — and explains every answer in plain language, so you learn the system
+            while you use it.
+          </p>
+          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-stone-600">
+            It is not for people looking for a guaranteed pick, a shortcut, or someone to trade for them. There are no
+            guaranteed picks here — and if a stock fails the kill-switch, the app tells you to walk away.
+          </p>
+        </section>
+
+        {/* FAQ — short, honest answers. */}
+        <section id="faq" aria-label="Frequently asked questions" className="scroll-mt-28 rounded-3xl border border-stone-200/80 bg-white p-5 sm:p-7">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">Questions</p>
+          <h2 className="mt-1 text-2xl font-extrabold tracking-tight">Before you ask</h2>
+          <div className="mt-4 space-y-4">
+            {[
+              ["Is this investment advice?", "No. PSX Copilot is research, not advice. It is a research and education tool built on a learned 12-phase system. It is not a licensed investment adviser, not a recommendation to buy or sell, and no returns are guaranteed. You make your own decision."],
+              ["Are the prices live?", "No — they are delayed. Quotes come from PSX Lens (source data PSX) and are published after the 15:30 PKT close, not as real-time ticks. Every live figure shows its timestamp and source, and if the fetch fails the app falls back to the labelled 1 Dec 2026 snapshot — it never invents a price."],
+              ["Is the trading real?", "No. Paper trading only — PKR 1,000,000 of virtual cash, no real money, no broker connection, no live orders. It exists so you can practise the system's rules before risking anything real."],
+              ["What does the score mean?", "The 0–100 score is this app's own derivation from the system's checks — verdict, kill-switch, tape and valuation. It is not a figure from the lessons and not a live price."],
+              ["Why do some good-looking stocks say Avoid?", "Because the kill-switch comes first. A stock can have a great story and still fail on debt, cash flow, governance or free float — WAVES settled 98% on 1 Dec and is still Avoid. The system would rather miss a trade than hold a trap."],
+            ].map(([q, a]) => (
+              <div key={q} className="border-b border-stone-100 pb-4 last:border-0 last:pb-0">
+                <p className="font-bold">{q}</p>
+                <p className="mt-1 text-sm leading-relaxed text-stone-600">{a}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Final call to action — back to the analyser. */}
+        <section aria-label="Start analysing" className="rounded-3xl bg-emerald-950 p-6 text-center text-white sm:p-10">
+          <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Stop guessing. Start with one ticker.</h2>
+          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-emerald-100/80">
+            Pick any of the 30 researched stocks and see the verdict, the score and the exact reasons — free, in under a minute.
+          </p>
+          <a
+            href="#analyser"
+            className="mt-5 inline-flex min-h-12 items-center rounded-full bg-white px-6 py-3 text-sm font-bold text-emerald-950 hover:bg-emerald-100"
+          >
+            Analyse a ticker →
+          </a>
+        </section>
+
+        {/* App sections — gated behind Get Access. Landing above stays public. */}
+        {authed ? (
+          <>
+        <Section id="analyser" kicker="Step 1 · Analyser" title="Ticker analyser" sub="30 tickers: 15 blue chips (core) + 15 penny vault (satellite). Scores are the app's own derivation — not lesson figures, not live prices.">
           <Analyser liveMap={liveMap} />
         </Section>
 
-        <Section id="tape" title="Tape tool — real NCCPL data" sub="UIN settlement from the NCCPL daily files, 30 Nov & 1 Dec 2026. Daily snapshot, published ~5 PM — not real-time.">
+        <Section id="tape" kicker="Step 2 · Tape" title="Tape tool — real NCCPL data" sub="UIN settlement from the NCCPL daily files, 30 Nov & 1 Dec 2026. Daily snapshot, published ~5 PM — not real-time.">
           <TapeSection />
         </Section>
 
-        <Section id="digest" title={`Daily Digest — ${DIGEST.date}`} sub="Market tape, FIPI/LIPI framework, tape movers and corporate-action watch items.">
+        <Section id="digest" kicker="Daily briefing" title={`Daily Digest — ${DIGEST.date}`} sub="Market tape, FIPI/LIPI framework, tape movers and corporate-action watch items.">
           <DigestSection />
         </Section>
 
-        <Section id="portfolio" title="Portfolio tracker" sub="Core 60-70% / satellite 30-40%, ADTV exit rule, dividend reinvestment, zero-leverage guardrail. In-session only.">
+        <Section id="portfolio" kicker="Your money" title="Portfolio tracker" sub="Core 60-70% / satellite 30-40%, ADTV exit rule, dividend reinvestment, zero-leverage guardrail. In-session only.">
           <PortfolioSection liveMap={liveMap} />
         </Section>
 
-        <Section id="paper" title="Paper trading — bot roadmap, simulation only" sub="Same rule set the future bot will use. No real money, no broker connection.">
+        <Section id="paper" kicker="Practise first" title="Paper trading — bot roadmap, simulation only" sub="Same rule set the future bot will use. No real money, no broker connection.">
           <PaperTradingSection liveMap={liveMap} liveReady={live !== null} />
         </Section>
 
-        <Section id="playbooks" title="Playbooks & ratios" sub="Valuation by sector, corporate actions, Shariah screen, and the 13-ratio glossary from the system.">
+        <Section id="playbooks" kicker="Learn the system" title="Playbooks & ratios" sub="Valuation by sector, corporate actions, Shariah screen, and the 13-ratio glossary from the system.">
           <PlaybooksSection />
         </Section>
 
-        <Section id="roadmap" title="Roadmap" sub="Analyser first, bot phase 2 via a partner API — there is no public retail broker API.">
+        <Section id="roadmap" kicker="What's next" title="Roadmap" sub="Analyser first, bot phase 2 via a partner API — there is no public retail broker API.">
           <div className="space-y-4 text-sm">
             {ROADMAP.map((r) => (
-              <div key={r.phase} className="rounded-xl border border-zinc-200 p-4">
+              <div key={r.phase} className="rounded-xl border border-stone-200 p-4">
                 <p className="font-bold">{r.phase}</p>
-                <p className="mt-1 text-zinc-700">{r.title}</p>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-zinc-700">
+                <p className="mt-1 text-stone-700">{r.title}</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-stone-700">
                   {r.items.map((i) => (
                     <li key={i}>{i}</li>
                   ))}
@@ -865,23 +1284,39 @@ export default function Home() {
               </div>
             ))}
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-zinc-200 p-4">
+              <div className="rounded-xl border border-stone-200 p-4">
                 <p className="font-bold">Blue-chip watchlist ({BLUE_CHIPS.length})</p>
-                <p className="mt-1 text-xs text-zinc-600">{BLUE_CHIPS.map((t) => t.symbol).join(" · ")}</p>
+                <p className="mt-1 text-xs text-stone-600">{BLUE_CHIPS.map((t) => t.symbol).join(" · ")}</p>
               </div>
-              <div className="rounded-xl border border-zinc-200 p-4">
+              <div className="rounded-xl border border-stone-200 p-4">
                 <p className="font-bold">Penny vault ({PENNY_VAULT.length})</p>
-                <p className="mt-1 text-xs text-zinc-600">{PENNY_VAULT.map((t) => t.symbol).join(" · ")}</p>
+                <p className="mt-1 text-xs text-stone-600">{PENNY_VAULT.map((t) => t.symbol).join(" · ")}</p>
               </div>
             </div>
           </div>
         </Section>
+          </>
+        ) : authed === null ? (
+          <p className="py-10 text-center text-sm text-stone-500">Checking access…</p>
+        ) : (
+          <LockedApp onGetAccess={() => setLoginOpen(true)} />
+        )}
 
-        <footer className="rounded-2xl border border-zinc-200 bg-white p-5 text-xs leading-relaxed text-zinc-500">
-          <p><strong className="text-zinc-700">Data &amp; honesty notes.</strong> Live quotes: PSX Lens (api.psxlens.com), source data PSX — delayed, published after the 15:30 PKT close, not real-time ticks; no official public PSX API exists. UIN / FIPI-LIPI: NCCPL daily files, 30 Nov / 1 Dec 2026 snapshot. System content: the 12-phase PSX system learned from Mehwish NDU Botim&apos;s audio lessons via Google AI Studio, and the 6-tab CSV Zain pasted on 1 Dec 2026. {DISCLAIMER}</p>
+        <footer className="rounded-3xl border border-stone-200/80 bg-white p-5 text-xs leading-relaxed text-stone-500 sm:p-6">
+          <p><strong className="text-stone-700">Data &amp; honesty notes.</strong> Live quotes: PSX Lens (api.psxlens.com), source data PSX — delayed, published after the 15:30 PKT close, not real-time ticks; no official public PSX API exists. UIN / FIPI-LIPI: NCCPL daily files, 30 Nov / 1 Dec 2026 snapshot. System content: the 12-phase PSX system learned from Mehwish NDU Botim&apos;s audio lessons via Google AI Studio, and the 6-tab CSV Zain pasted on 1 Dec 2026. {DISCLAIMER}</p>
           <p className="mt-2">PSX Copilot · DevMate · Built Dec 2026. Market data is licensed by PSX — get a licence (marketdatarequest@psx.com.pk) before commercial use.</p>
         </footer>
       </main>
+      {loginOpen && (
+        <LoginModal
+          onClose={() => setLoginOpen(false)}
+          onSuccess={() => {
+            setLoginOpen(false);
+            setAuthed(true);
+            document.getElementById("analyser")?.scrollIntoView({ behavior: "smooth" });
+          }}
+        />
+      )}
     </div>
   );
 }
