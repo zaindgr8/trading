@@ -13,7 +13,8 @@ Built on the 12-phase PSX equity research / trading system learned from Mehwish 
 - **Ticker analyser** — all 30 system tickers (15 blue chips + 15 penny vault), each with verdict, app-derived 0–100 score, thesis, risks, kill-switch audit and the full 6-stage breakdown.
 - **Tape tool** — real NCCPL UIN settlement data for 30 Nov & 1 Dec 2026 (market totals, per-stock UIN % both days, NDM off-market flags), with the correction that high UIN % alone is NOT a buy.
 - **Daily Digest (1 Dec 2026)** — market tape summary, FIPI/LIPI reading framework, tape movers, corporate-action watch items (ANL court deadline, TELE right issue, PIBTL block).
-- **Portfolio tracker** — in-session holdings, core 60–70% / satellite 30–40% band check, ADTV one-session exit check, dividend reinvestment log, zero-leverage guardrail.
+- **Portfolio tracker** — in-session holdings, core 60–70% / satellite 30–40% band check, ADTV one-session exit check, dividend reinvestment log, zero-leverage guardrail. When you are logged in with your email, holdings are saved to your Supabase account and loaded again next time.
+- **Your profile** — your email, name, member-since date, last sign-in and total sign-ins, plus recent sign-in history, all from your Supabase profile (created on sign-up, updated on every sign-in).
 - **Paper trading** — PKR 1M virtual cash, signal scanner, rule engine (buy only Quadrant-1 tape + passed kill-switch + valuation; sell Quadrant-2/3). Simulation only, no broker connection.
 - **Playbooks & ratios** — sector-correct valuation, corporate actions, KMI-30 Shariah screen, 13-ratio glossary.
 - **Roadmap** — analyser first, bot phase 2 via a partner API (no public retail broker API exists).
@@ -44,6 +45,48 @@ Every live number in the UI shows its timestamp and source. If the live fetch fa
 3. Point the live layer at the pyPSX REST/WebSocket feed (docs: [docs.pypsx.com](https://docs.pypsx.com)) — the `src/lib/live.ts` module is the single place to swap the provider.
 4. For commercial use, get a PSX market-data licence first (`marketdatarequest@psx.com.pk`).
 
+## Log in — email, open to anyone
+
+Anyone can create a free account with their email + password and log in — no approval, no allowlist, no gatekeeping. The landing page stays public; the analyser, tape, digest, portfolio, paper trading and playbooks unlock after log-in.
+
+- **Sign in / Create account** — in the Log in modal, toggle between Sign in and Create account. Creating an account sends a confirmation email; click the link to log in.
+- **Forgot password** — from the modal, "Forgot your password?" sends a reset link to your email. Click it to sign in, then set a new password from Your profile.
+- **Owner login** — the old static username/password check is kept only as a hidden fallback for the site owner, collapsed under "Owner login" at the bottom of the modal. It is not the login any more.
+
+## Supabase setup (database + email auth)
+
+The app uses Supabase for email auth and for storing each user's profile, holdings, paper trades and sign-in history. The Supabase project is the PSX Copilot ("trading") project — **not** the Sixty / AFH Supabase project.
+
+### 1. Run the database migration
+
+Supabase Dashboard → SQL Editor → New query → paste the whole file `supabase/migrations/0001_profiles_and_user_data.sql` → Run. Do not run it through the app or any API.
+
+It creates, all with Row Level Security so a user can only read/write their **own** rows:
+
+| Table | What it stores |
+|---|---|
+| `profiles` | One row per user: email, name, avatar, `last_sign_in_at`, `sign_in_count`, created/updated. Upserted on every sign-up **and** sign-in. A database trigger also creates the row automatically when a new `auth.users` row appears. |
+| `user_holdings` | Portfolio holdings saved from the tracker (ticker, quantity, buy price), one row per user + ticker. |
+| `paper_trades` | Paper-trade history (ticker, buy/sell, quantity, price). |
+| `auth_events` | One row per sign-up and per sign-in (`event` is `sign_up` or `sign_in`), with the user's email and timestamp. The app inserts a row on each successful sign-up/sign-in (and on email-confirmation via `/auth/callback`). |
+
+### 2. Email provider — the only auth provider
+
+Supabase Dashboard → Authentication → Providers → **Email**: make sure Email is enabled (it is the only provider used — there is no Google / OAuth sign-in in this app). If "Confirm email" is on (the default), new accounts must click the confirmation link in their email before they can log in; the app tells them that after sign-up.
+
+### 3. Environment variables
+
+Set these in Vercel → Settings → Environment Variables (and in `.env.local` for local dev). Names only — never commit values:
+
+| Variable | What it is |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key — a public client key, safe in the browser, **not** a secret |
+| `SUPABASE_SECRET_KEY` | Server-only, optional, **not used by the app today**. Never put it in source, in `.env.example`, or in the browser. Only set it in Vercel if a future server feature needs it. |
+| `ACCESS_USERNAME` / `ACCESS_PASSWORD` | Hidden owner-fallback login only (optional). |
+
+Email log-in will **not** work until the Supabase env vars are set in Vercel and the site is redeployed (env vars only apply to deployments created after they are added). It also needs the migration above run in the Supabase dashboard — without the tables, sign-in still works but profiles/holdings/sign-in history cannot be saved.
+
 ## Setup & run
 
 ```bash
@@ -61,6 +104,8 @@ Copy `.env.example` to `.env.local`:
 
 | Variable | Default | What it does |
 |---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | _(none)_ | Supabase project URL — required for email log-in |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | _(none)_ | Supabase publishable key (public client key) — required for email log-in |
 | `PSX_LIVE_BASE_URL` | `https://api.psxlens.com` | Base URL for the live quote provider |
 | `PSX_LENS_API_KEY` | _(none)_ | Free PSX Lens key — raises the rate limit 120 → 600 req/min |
 | `LIVE_CACHE_SECONDS` | `60` | Server-side cache for live quotes |
@@ -73,7 +118,7 @@ This app is Vercel-ready: standard Next.js App Router, no custom server, no loca
 
 1. Push this repo to GitHub (`main` branch).
 2. In Vercel: **Add New → Project → Import** the GitHub repo.
-3. Framework preset: **Next.js** (auto-detected). No build settings needed beyond the default `npm run build`. No environment variables are required for the basic deploy — live quotes work without a key.
+3. Framework preset: **Next.js** (auto-detected). No build settings needed beyond the default `npm run build`. Live quotes work without a key, but **log-in needs the Supabase env vars** (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) set in Vercel before deploy — without them the email form shows "not configured".
 4. (Optional) Add `PSX_LENS_API_KEY` in Vercel → Settings → Environment Variables for the higher PSX Lens rate limit.
 5. Deploy. Every push to `main` redeploys automatically.
 
@@ -82,15 +127,24 @@ This app is Vercel-ready: standard Next.js App Router, no custom server, no loca
 ```
 src/
   app/
-    page.tsx            # whole app UI (analyser, tape, digest, portfolio, paper trading, playbooks)
+    page.tsx            # whole app UI (analyser, tape, digest, portfolio, paper trading, playbooks, profile)
     layout.tsx          # metadata + fonts
+    auth/callback/route.ts  # email-confirmation / password-reset callback (code -> session, records sign-in)
     api/live/route.ts   # server-side live quotes + indices (60s cache)
+    api/access/route.ts # hidden owner-fallback login (static user, env vars only)
   data/
     tickers.ts          # 30 tickers: verdicts, scores, kill-switch, thesis
     tape.ts             # real NCCPL UIN data 30 Nov / 1 Dec 2026 + NDM flags
     reference.ts        # ratios glossary, playbooks, digest, roadmap
   lib/
     live.ts             # PSX Lens client (server-side, cached, timestamped)
+    supabase/
+      client.ts         # browser Supabase client (publishable key only)
+      server.ts         # server Supabase client (publishable key only)
+      record.ts         # profile upsert + auth_events insert on sign-up/sign-in
+supabase/
+  migrations/
+    0001_profiles_and_user_data.sql  # profiles, user_holdings, paper_trades, auth_events + RLS + new-user trigger (run in the Supabase SQL Editor)
 ```
 
 ## Disclaimer

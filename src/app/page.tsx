@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { User } from "@supabase/supabase-js";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { recordAuthEvent } from "@/lib/supabase/record";
 import {
   TICKERS,
   BLUE_CHIPS,
@@ -185,29 +188,74 @@ function LiveBanner({ live, liveError }: { live: LiveData | null; liveError: str
   );
 }
 
-/** Get Access — single-user login modal. Credentials are checked server-side
- *  against env vars (src/app/api/access/route.ts); nothing is hardcoded here. */
+/** Log in / Sign up modal — open email auth for anyone (Supabase).
+ *  Email + password sign-in and sign-up, plus a forgot-password reset link.
+ *  No approval, no allowlist, no gatekeeping: anyone can create an account.
+ *  A collapsed "Owner login" section at the bottom keeps the old static
+ *  username/password check (src/app/api/access/route.ts) as a hidden
+ *  fallback for the owner only. Email auth is the login now. */
 function LoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) {
-  const [username, setUsername] = useState("");
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [ownerUser, setOwnerUser] = useState("");
+  const [ownerPass, setOwnerPass] = useState("");
+  const [ownerError, setOwnerError] = useState<string | null>(null);
+  const [ownerBusy, setOwnerBusy] = useState(false);
 
-  const submit = async (e: React.FormEvent) => {
+  const supabase = getSupabaseBrowserClient();
+
+  const submitEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setNotice(null);
+    if (!supabase) {
+      setError("Email login is not configured on this deployment yet — the site owner needs to add the Supabase settings.");
+      return;
+    }
     setBusy(true);
     try {
-      const res = await fetch("/api/access", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(typeof data?.error === "string" ? data.error : "Login failed. Try again.");
+      if (mode === "forgot") {
+        const { error: err } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        });
+        if (err) {
+          setError(err.message);
+        } else {
+          setNotice("Reset link sent — check your inbox, then click the link to sign in and set a new password from your profile.");
+        }
         return;
       }
+      if (mode === "signup") {
+        const { data, error: err } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        });
+        if (err) {
+          setError(err.message);
+          return;
+        }
+        if (data.user) {
+          await recordAuthEvent(supabase, data.user, "sign_up");
+          if (data.session) {
+            await recordAuthEvent(supabase, data.user, "sign_in");
+            onSuccess();
+            return;
+          }
+        }
+        setNotice("Account created — check your inbox for the confirmation email, then click the link to log in.");
+        return;
+      }
+      const { data, error: err } = await supabase.auth.signInWithPassword({ email, password });
+      if (err) {
+        setError(err.message);
+        return;
+      }
+      if (data.user) await recordAuthEvent(supabase, data.user, "sign_in");
       onSuccess();
     } catch {
       setError("Could not reach the server. Check your connection and try again.");
@@ -216,23 +264,60 @@ function LoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: ()
     }
   };
 
+  // Hidden owner fallback — the old static login, kept only for the owner.
+  const submitOwner = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setOwnerError(null);
+    setOwnerBusy(true);
+    try {
+      const res = await fetch("/api/access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: ownerUser, password: ownerPass }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setOwnerError(typeof data?.error === "string" ? data.error : "Login failed. Try again.");
+        return;
+      }
+      onSuccess();
+    } catch {
+      setOwnerError("Could not reach the server. Check your connection and try again.");
+    } finally {
+      setOwnerBusy(false);
+    }
+  };
+
+  const title = mode === "signup" ? "Create account" : mode === "forgot" ? "Reset password" : "Log in";
+  const submitLabel = busy
+    ? "Checking…"
+    : mode === "signup"
+      ? "Create account"
+      : mode === "forgot"
+        ? "Send reset link"
+        : "Log in";
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/60 p-4 sm:items-center"
       role="dialog"
       aria-modal="true"
-      aria-label="Get Access — log in"
+      aria-label="Log in or create an account"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl font-extrabold tracking-tight">Get Access</h2>
+            <h2 className="text-xl font-extrabold tracking-tight">{title}</h2>
             <p className="mt-1 text-sm text-stone-600">
-              Log in to open the analyser, tape, portfolio and paper trading. The landing page stays public.
+              {mode === "signup"
+                ? "Create a free account with your email — no approval needed. Log in to open the analyser, tape, portfolio and paper trading."
+                : mode === "forgot"
+                  ? "Enter your email and we will send you a link to reset your password."
+                  : "Log in to open the analyser, tape, portfolio and paper trading. The landing page stays public."}
             </p>
           </div>
           <button
@@ -243,37 +328,69 @@ function LoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: ()
             ×
           </button>
         </div>
-        <form onSubmit={submit} className="mt-5 space-y-3">
+
+        {/* Sign in / Create account toggle */}
+        <div className="mt-5 grid grid-cols-2 gap-1 rounded-full border border-stone-300 bg-stone-100 p-1" role="group" aria-label="Sign in or create an account">
+          {(["signin", "signup"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => {
+                setMode(m);
+                setError(null);
+                setNotice(null);
+              }}
+              aria-pressed={mode === m}
+              className={`min-h-10 rounded-full px-4 py-2 text-sm font-bold ${
+                mode === m ? "bg-emerald-800 text-white" : "text-stone-600 hover:text-stone-900"
+              }`}
+            >
+              {m === "signin" ? "Sign in" : "Create account"}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={submitEmail} className="mt-4 space-y-3">
           <div>
-            <label htmlFor="access-username" className="text-xs font-bold uppercase tracking-wide text-stone-500">
-              Username
+            <label htmlFor="auth-email" className="text-xs font-bold uppercase tracking-wide text-stone-500">
+              Email
             </label>
             <input
-              id="access-username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoComplete="username"
+              id="auth-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
               required
               className="mt-1 min-h-12 w-full rounded-xl border border-stone-300 px-4 py-3 text-sm outline-none focus:border-emerald-700"
             />
           </div>
-          <div>
-            <label htmlFor="access-password" className="text-xs font-bold uppercase tracking-wide text-stone-500">
-              Password
-            </label>
-            <input
-              id="access-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              required
-              className="mt-1 min-h-12 w-full rounded-xl border border-stone-300 px-4 py-3 text-sm outline-none focus:border-emerald-700"
-            />
-          </div>
+          {mode !== "forgot" && (
+            <div>
+              <label htmlFor="auth-password" className="text-xs font-bold uppercase tracking-wide text-stone-500">
+                Password
+              </label>
+              <input
+                id="auth-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                required
+                minLength={6}
+                className="mt-1 min-h-12 w-full rounded-xl border border-stone-300 px-4 py-3 text-sm outline-none focus:border-emerald-700"
+              />
+              {mode === "signup" && <p className="mt-1 text-xs text-stone-500">At least 6 characters.</p>}
+            </div>
+          )}
           {error && (
             <p role="alert" className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">
               {error}
+            </p>
+          )}
+          {notice && (
+            <p role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900">
+              {notice}
             </p>
           )}
           <button
@@ -281,30 +398,92 @@ function LoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: ()
             disabled={busy}
             className="min-h-12 w-full rounded-full bg-emerald-800 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-900 disabled:opacity-60"
           >
-            {busy ? "Checking…" : "Get Access"}
+            {submitLabel}
           </button>
-          <p className="text-center text-xs text-stone-500">Single-user access — credentials are set by the site owner.</p>
         </form>
+
+        {mode === "signin" && (
+          <button
+            type="button"
+            onClick={() => {
+              setMode("forgot");
+              setError(null);
+              setNotice(null);
+            }}
+            className="mt-3 w-full text-center text-xs font-semibold text-emerald-800 underline"
+          >
+            Forgot your password?
+          </button>
+        )}
+        {mode !== "signin" && (
+          <button
+            type="button"
+            onClick={() => {
+              setMode("signin");
+              setError(null);
+              setNotice(null);
+            }}
+            className="mt-3 w-full text-center text-xs font-semibold text-emerald-800 underline"
+          >
+            Back to sign in
+          </button>
+        )}
+
+        {/* Owner fallback — hidden by default, kept only for the site owner. */}
+        <details className="mt-5 rounded-xl border border-stone-200 bg-stone-50 p-3">
+          <summary className="cursor-pointer text-xs font-bold text-stone-500">Owner login</summary>
+          <form onSubmit={submitOwner} className="mt-3 space-y-2">
+            <input
+              value={ownerUser}
+              onChange={(e) => setOwnerUser(e.target.value)}
+              placeholder="Owner username"
+              autoComplete="username"
+              required
+              className="min-h-11 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm outline-none focus:border-emerald-700"
+            />
+            <input
+              type="password"
+              value={ownerPass}
+              onChange={(e) => setOwnerPass(e.target.value)}
+              placeholder="Owner password"
+              autoComplete="current-password"
+              required
+              className="min-h-11 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm outline-none focus:border-emerald-700"
+            />
+            {ownerError && (
+              <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800">
+                {ownerError}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={ownerBusy}
+              className="min-h-11 w-full rounded-full bg-stone-800 px-4 py-2 text-xs font-bold text-white hover:bg-stone-900 disabled:opacity-60"
+            >
+              {ownerBusy ? "Checking…" : "Log in as owner"}
+            </button>
+          </form>
+        </details>
       </div>
     </div>
   );
 }
 
 /** Shown in place of the app sections until the visitor logs in. */
-function LockedApp({ onGetAccess }: { onGetAccess: () => void }) {
+function LockedApp({ onLogIn }: { onLogIn: () => void }) {
   return (
     <section id="app-locked" aria-label="App locked" className="scroll-mt-28 rounded-3xl border border-stone-200/80 bg-white p-6 text-center sm:p-10">
       <p className="text-3xl" aria-hidden="true">🔒</p>
-      <h2 className="mt-3 text-2xl font-extrabold tracking-tight">The app is behind Get Access.</h2>
+      <h2 className="mt-3 text-2xl font-extrabold tracking-tight">Log in to open the app.</h2>
       <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-stone-600">
-        The analyser, tape tool, digest, portfolio tracker and paper trading are for logged-in users. Log in to open them —
-        everything you saw above stays free to read.
+        The analyser, tape tool, digest, portfolio tracker and paper trading are for logged-in users. Anyone can create a
+        free account with their email — log in to open them. Everything you saw above stays free to read.
       </p>
       <button
-        onClick={onGetAccess}
+        onClick={onLogIn}
         className="mt-5 inline-flex min-h-12 items-center rounded-full bg-emerald-800 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-900"
       >
-        Get Access
+        Log in / Sign up
       </button>
     </section>
   );
@@ -632,7 +811,7 @@ function DigestSection() {
 }
 
 interface Holding {
-  id: number;
+  id: string;
   symbol: string;
   shares: number;
   buyPrice: number;
@@ -640,8 +819,46 @@ interface Holding {
   borrowed: boolean;
 }
 
-function PortfolioSection({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
+function PortfolioSection({
+  liveMap,
+  supabaseUserId,
+}: {
+  liveMap: Map<string, LiveQuote>;
+  supabaseUserId: string | null;
+}) {
   const [holdings, setHoldings] = useState<Holding[]>([]);
+  const [saveNote, setSaveNote] = useState<string | null>(null);
+
+  // Signed in with email: load the user's saved holdings from Supabase
+  // (their own rows only, enforced by RLS). Otherwise holdings stay
+  // in-session only, as before.
+  useEffect(() => {
+    if (!supabaseUserId) return;
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+    let cancelled = false;
+    supabase
+      .from("user_holdings")
+      .select("id, ticker, quantity, buy_price")
+      .eq("user_id", supabaseUserId)
+      .then(({ data }) => {
+        if (cancelled || !data) return;
+        setHoldings(
+          (data as { id: string; ticker: string; quantity: number; buy_price: number }[]).map((r) => ({
+            id: r.id,
+            symbol: r.ticker,
+            shares: Number(r.quantity),
+            buyPrice: Number(r.buy_price),
+            adtvRs: null,
+            borrowed: false,
+          })),
+        );
+        setSaveNote("Loaded your saved holdings from your account.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [supabaseUserId]);
   const [symbol, setSymbol] = useState("MEBL");
   const [shares, setShares] = useState("100");
   const [buyPrice, setBuyPrice] = useState("");
@@ -659,8 +876,43 @@ function PortfolioSection({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
     if (borrowed) return; // zero-leverage guardrail: blocked, never added
     setHoldings((h) => [
       ...h,
-      { id: Date.now(), symbol, shares: n, buyPrice: p, adtvRs: adtv ? Number(adtv) : null, borrowed: false },
+      { id: `local-${Date.now()}`, symbol, shares: n, buyPrice: p, adtvRs: adtv ? Number(adtv) : null, borrowed: false },
     ]);
+    if (supabaseUserId) {
+      // Save to the user's account (upsert by user + ticker). Totals are
+      // recomputed from the local list so the DB stays in sync.
+      const existing = holdings.filter((h) => h.symbol === symbol);
+      const totalShares = existing.reduce((sum, h) => sum + h.shares, 0) + n;
+      const totalCost = existing.reduce((sum, h) => sum + h.shares * h.buyPrice, 0) + n * p;
+      const supabase = getSupabaseBrowserClient();
+      if (supabase) {
+        void supabase
+          .from("user_holdings")
+          .upsert(
+            { user_id: supabaseUserId, ticker: symbol, quantity: totalShares, buy_price: totalCost / totalShares },
+            { onConflict: "user_id,ticker" },
+          )
+          .then(({ error }) => {
+            setSaveNote(
+              error
+                ? "Could not save to your account — holding kept in this session only."
+                : "Saved to your account.",
+            );
+          });
+      }
+    } else {
+      setSaveNote("Saved in this session only — log in with your email to keep holdings in your account.");
+    }
+  };
+
+  const clearHoldings = async () => {
+    setHoldings([]);
+    if (supabaseUserId) {
+      const supabase = getSupabaseBrowserClient();
+      if (supabase) {
+        await supabase.from("user_holdings").delete().eq("user_id", supabaseUserId);
+      }
+    }
   };
 
   const valueOf = (h: Holding) => {
@@ -677,7 +929,10 @@ function PortfolioSection({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
   return (
     <div className="space-y-4 text-sm">
       <div className="rounded-xl border border-zinc-200 p-4">
-        <p className="font-bold">Add a holding (in-session only — nothing is saved or sent anywhere)</p>
+        <p className="font-bold">
+          Add a holding {supabaseUserId ? "(saved to your account)" : "(in-session only — log in with your email to save it)"}
+        </p>
+        {saveNote && <p className="mt-1 text-xs font-semibold text-emerald-800">{saveNote}</p>}
         <div className="mt-2 flex flex-wrap gap-2">
           <select value={symbol} onChange={(e) => setSymbol(e.target.value)} className="rounded-lg border border-zinc-300 px-2 py-2">
             {TICKERS.map((t) => (
@@ -746,7 +1001,7 @@ function PortfolioSection({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
               </tbody>
             </table>
           </div>
-          <button onClick={() => setHoldings([])} className="text-xs font-semibold text-red-700 underline">Clear all holdings</button>
+          <button onClick={() => void clearHoldings()} className="text-xs font-semibold text-red-700 underline">Clear all holdings</button>
         </>
       )}
 
@@ -1004,10 +1259,144 @@ function PlaybooksSection() {
   );
 }
 
+interface ProfileRow {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  avatar_url: string | null;
+  last_sign_in_at: string | null;
+  sign_in_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+interface AuthEventRow {
+  id: string;
+  event: string;
+  email: string | null;
+  created_at: string;
+}
+
+/** Your account — the signed-in user's profile, read from the profiles
+ *  table (created on sign-up, updated on every sign-in), plus their recent
+ *  sign-in history from auth_events. Also lets them set a new password
+ *  (used after a forgot-password reset link signs them in). */
+function ProfileSection({
+  user,
+  profile,
+  events,
+}: {
+  user: User | null;
+  profile: ProfileRow | null;
+  events: AuthEventRow[];
+}) {
+  const [newPass, setNewPass] = useState("");
+  const [passMsg, setPassMsg] = useState<string | null>(null);
+  const [passBusy, setPassBusy] = useState(false);
+
+  const changePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPassMsg(null);
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setPassMsg("Supabase is not configured on this deployment.");
+      return;
+    }
+    setPassBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: newPass });
+    setPassBusy(false);
+    if (error) {
+      setPassMsg(error.message);
+    } else {
+      setNewPass("");
+      setPassMsg("Password updated.");
+    }
+  };
+
+  const fmtDate = (iso: string | null | undefined) =>
+    iso ? new Date(iso).toLocaleString("en-PK", { timeZone: "Asia/Karachi" }) + " PKT" : "—";
+
+  return (
+    <div className="space-y-4 text-sm">
+      {user ? (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-zinc-200 p-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Email</p>
+              <p className="mt-1 font-semibold break-all">{profile?.email ?? user.email ?? "—"}</p>
+              <p className="mt-3 text-xs font-bold uppercase tracking-wide text-zinc-500">Name</p>
+              <p className="mt-1 font-semibold">{profile?.full_name ?? user.user_metadata?.full_name ?? "—"}</p>
+            </div>
+            <div className="rounded-xl border border-zinc-200 p-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Member since</p>
+              <p className="mt-1 font-semibold">{fmtDate(profile?.created_at ?? user.created_at)}</p>
+              <p className="mt-3 text-xs font-bold uppercase tracking-wide text-zinc-500">Last sign-in</p>
+              <p className="mt-1 font-semibold">{fmtDate(profile?.last_sign_in_at)}</p>
+              <p className="mt-3 text-xs font-bold uppercase tracking-wide text-zinc-500">Total sign-ins</p>
+              <p className="mt-1 font-semibold">{profile?.sign_in_count ?? 0}</p>
+            </div>
+          </div>
+          <div className="rounded-xl border border-zinc-200 p-4">
+            <p className="font-bold">Recent sign-ins</p>
+            {events.length === 0 ? (
+              <p className="mt-1 text-xs text-zinc-500">No sign-in history recorded yet.</p>
+            ) : (
+              <ul className="mt-2 space-y-1 text-xs">
+                {events.map((ev) => (
+                  <li key={ev.id}>
+                    {ev.event === "sign_up" ? "Signed up" : "Signed in"} — {fmtDate(ev.created_at)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </>
+      ) : (
+        <p className="text-zinc-600">
+          Signed in with the owner login — no email profile is attached to this session. Log in with your email
+          account to see your profile and sign-in history here.
+        </p>
+      )}
+      {user && (
+        <form onSubmit={changePassword} className="rounded-xl border border-zinc-200 p-4">
+          <p className="font-bold">Change password</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input
+              type="password"
+              value={newPass}
+              onChange={(e) => setNewPass(e.target.value)}
+              placeholder="New password (min 6 characters)"
+              autoComplete="new-password"
+              required
+              minLength={6}
+              className="min-w-56 flex-1 rounded-lg border border-zinc-300 px-3 py-2"
+            />
+            <button
+              type="submit"
+              disabled={passBusy}
+              className="rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white disabled:opacity-60"
+            >
+              {passBusy ? "Saving…" : "Update password"}
+            </button>
+          </div>
+          {passMsg && <p className="mt-2 text-xs font-semibold">{passMsg}</p>}
+        </form>
+      )}
+    </div>
+  );
+}
+
 export default function Home() {
   const [live, setLive] = useState<LiveData | null>(null);
   const [liveError, setLiveError] = useState<string | null>(null);
-  const [authed, setAuthed] = useState<boolean | null>(null);
+  // Two ways in: a Supabase email account (the login now — anyone can
+  // sign up) or the hidden owner fallback (static username/password,
+  // /api/access cookie). Either one unlocks the app sections.
+  const [sbUser, setSbUser] = useState<User | null>(null);
+  const [sbChecked, setSbChecked] = useState(false);
+  const [staticAuthed, setStaticAuthed] = useState<boolean | null>(null);
+  const [profile, setProfile] = useState<ProfileRow | null>(null);
+  const [authEvents, setAuthEvents] = useState<AuthEventRow[]>([]);
   const [loginOpen, setLoginOpen] = useState(false);
   const [pendingTarget, setPendingTarget] = useState<string | null>(null);
   const hashHandledRef = useRef(false);
@@ -1016,9 +1405,13 @@ export default function Home() {
   // plain <a href="#analyser"> has no target in the DOM and clicking it only
   // changes the URL hash with no visible effect. Every gated link therefore
   // goes through this handler: logged in -> smooth-scroll to the real
-  // section; logged out -> open the Get Access modal (and remember where the
+  // section; logged out -> open the log-in modal (and remember where the
   // user wanted to go, so a successful login lands them there).
-  const GATED_IDS = ["analyser", "tape", "digest", "portfolio", "paper", "playbooks", "roadmap"];
+  const GATED_IDS = ["analyser", "tape", "digest", "portfolio", "paper", "playbooks", "roadmap", "profile"];
+  // null while either auth check is still running — the page shows
+  // "Checking access…" until both have resolved.
+  const authResolved = sbChecked && staticAuthed !== null;
+  const authed: boolean | null = authResolved ? sbUser !== null || staticAuthed === true : null;
 
   const scrollToTarget = (targetId: string) => {
     const tryScroll = (attempts: number) => {
@@ -1045,7 +1438,7 @@ export default function Home() {
   };
 
   // Direct hash load (e.g. /#paper): logged in -> scroll to the section;
-  // logged out -> open Get Access instead of sitting silently at the hero.
+  // logged out -> open the log-in modal instead of sitting silently at the hero.
   useEffect(() => {
     if (authed === null || hashHandledRef.current) return;
     hashHandledRef.current = true;
@@ -1068,19 +1461,102 @@ export default function Home() {
     fetch("/api/access")
       .then((r) => r.json())
       .then((d: { authed?: boolean }) => {
-        if (!cancelled) setAuthed(!!d.authed);
+        if (!cancelled) setStaticAuthed(!!d.authed);
       })
       .catch(() => {
-        if (!cancelled) setAuthed(false);
+        if (!cancelled) setStaticAuthed(false);
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
+  // Supabase session: restore on load, then follow auth changes.
+  useEffect(() => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      // Defer out of the effect body (lint: no synchronous setState in effects).
+      setTimeout(() => setSbChecked(true), 0);
+      return;
+    }
+    let cancelled = false;
+    supabase.auth
+      .getUser()
+      .then(({ data }) => {
+        if (!cancelled) setSbUser(data.user);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setSbChecked(true);
+      });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!cancelled) setSbUser(session?.user ?? null);
+    });
+    return () => {
+      cancelled = true;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  // Load the signed-in user's profile + recent sign-in history for the
+  // profile view (their own rows only, enforced by RLS).
+  useEffect(() => {
+    if (!sbUser) {
+      // Defer out of the effect body (lint: no synchronous setState in effects).
+      setTimeout(() => {
+        setProfile(null);
+        setAuthEvents([]);
+      }, 0);
+      return;
+    }
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+    let cancelled = false;
+    supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", sbUser.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled) setProfile((data as ProfileRow | null) ?? null);
+      });
+    supabase
+      .from("auth_events")
+      .select("id, event, email, created_at")
+      .eq("user_id", sbUser.id)
+      .order("created_at", { ascending: false })
+      .limit(5)
+      .then(({ data }) => {
+        if (!cancelled) setAuthEvents((data as AuthEventRow[] | null) ?? []);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sbUser]);
+
+  const refreshAuth = async () => {
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      const { data } = await supabase.auth.getUser();
+      setSbUser(data.user);
+      setSbChecked(true);
+    }
+    try {
+      const d = await (await fetch("/api/access")).json();
+      setStaticAuthed(!!d.authed);
+    } catch {
+      setStaticAuthed(false);
+    }
+  };
+
   const logOut = async () => {
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) await supabase.auth.signOut().catch(() => {});
     await fetch("/api/access", { method: "DELETE" }).catch(() => {});
-    setAuthed(false);
+    setSbUser(null);
+    setStaticAuthed(false);
+    setProfile(null);
+    setAuthEvents([]);
   };
 
   useEffect(() => {
@@ -1127,6 +1603,16 @@ export default function Home() {
           </nav>
           {authed ? (
             <span className="flex shrink-0 items-center gap-2">
+              {sbUser && (
+                <a
+                  href="#profile"
+                  onClick={(e) => handleGatedClick(e, "profile")}
+                  title={sbUser.email ?? ""}
+                  className="hidden max-w-36 truncate text-xs font-semibold text-stone-600 hover:text-emerald-800 md:inline"
+                >
+                  {profile?.full_name ?? sbUser.email ?? "My account"}
+                </a>
+              )}
               <a
                 href="#analyser"
                 onClick={(e) => handleGatedClick(e, "analyser")}
@@ -1146,7 +1632,7 @@ export default function Home() {
               onClick={() => setLoginOpen(true)}
               className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full bg-emerald-800 px-3 text-xs font-bold text-white hover:bg-emerald-900 sm:h-10 sm:px-4 sm:text-sm"
             >
-              Get Access
+              Log in
             </button>
           )}
         </div>
@@ -1178,7 +1664,7 @@ export default function Home() {
                 onClick={() => setLoginOpen(true)}
                 className="inline-flex min-h-12 items-center rounded-full border-2 border-emerald-800 bg-white px-6 py-3 text-sm font-bold text-emerald-900 hover:bg-emerald-50"
               >
-                Get Access
+                Log in
               </button>
             )}
             <a
@@ -1300,9 +1786,13 @@ export default function Home() {
           </a>
         </section>
 
-        {/* App sections — gated behind Get Access. Landing above stays public. */}
+        {/* App sections — gated behind log-in. Landing above stays public. */}
         {authed ? (
           <>
+        <Section id="profile" kicker="Your account" title="Your profile" sub="Your account, from your profile — created when you signed up, updated on every sign-in.">
+          <ProfileSection user={sbUser} profile={profile} events={authEvents} />
+        </Section>
+
         <Section id="analyser" kicker="Step 1 · Analyser" title="Ticker analyser" sub="30 tickers: 15 blue chips (core) + 15 penny vault (satellite). Scores are the app's own derivation — not lesson figures, not live prices.">
           <Analyser liveMap={liveMap} />
         </Section>
@@ -1315,8 +1805,8 @@ export default function Home() {
           <DigestSection />
         </Section>
 
-        <Section id="portfolio" kicker="Your money" title="Portfolio tracker" sub="Core 60-70% / satellite 30-40%, ADTV exit rule, dividend reinvestment, zero-leverage guardrail. In-session only.">
-          <PortfolioSection liveMap={liveMap} />
+        <Section id="portfolio" kicker="Your money" title="Portfolio tracker" sub="Core 60-70% / satellite 30-40%, ADTV exit rule, dividend reinvestment, zero-leverage guardrail. Saved to your account when you are logged in with email.">
+          <PortfolioSection liveMap={liveMap} supabaseUserId={sbUser?.id ?? null} />
         </Section>
 
         <Section id="paper" kicker="Practise first" title="Paper trading — bot roadmap, simulation only" sub="Same rule set the future bot will use. No real money, no broker connection.">
@@ -1356,7 +1846,7 @@ export default function Home() {
         ) : authed === null ? (
           <p className="py-10 text-center text-sm text-stone-500">Checking access…</p>
         ) : (
-          <LockedApp onGetAccess={() => setLoginOpen(true)} />
+          <LockedApp onLogIn={() => setLoginOpen(true)} />
         )}
 
         <footer className="rounded-3xl border border-stone-200/80 bg-white p-5 text-xs leading-relaxed text-stone-500 sm:p-6">
@@ -1369,7 +1859,7 @@ export default function Home() {
           onClose={() => setLoginOpen(false)}
           onSuccess={() => {
             setLoginOpen(false);
-            setAuthed(true);
+            void refreshAuth();
             // Land the user where they were trying to go (default: analyser).
             // Sections only render after `authed` flips, so retry until the
             // target exists in the DOM.
