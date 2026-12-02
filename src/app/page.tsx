@@ -12,14 +12,28 @@ import {
   killSwitchFailed,
   type Ticker,
 } from "@/data/tickers";
-import { MARKET_TOTALS, UIN, NDM_FLAGS, TAPE_NOTES } from "@/data/tape";
+import {
+  MARKET_TOTALS,
+  UIN,
+  UIN_KSEALERT_2DEC,
+  FIPI_DAILY,
+  FIPI_CUMULATIVE,
+  FIPI_CUMULATIVE_27NOV,
+  FIPI_DEBT_WARNING,
+  NDM_FLAGS,
+  TAPE_NOTES,
+  uinLatest,
+} from "@/data/tape";
 import {
   RATIOS,
   CORPORATE_ACTIONS,
+  ADVANCES_CHECK,
   VALUATION_PLAYBOOK,
   SIX_STAGES,
   SHARIAH_SCREEN,
   DIGEST,
+  KSE100_TECHNICAL,
+  TICKER_LEVELS,
   ROADMAP,
 } from "@/data/reference";
 
@@ -177,7 +191,7 @@ function LiveBanner({ live, liveError }: { live: LiveData | null; liveError: str
       <p className="mt-4 border-t border-white/10 pt-3 text-xs leading-relaxed text-emerald-100/70">
         Source: PSX Lens (api.psxlens.com), source data PSX. Prices are <strong className="text-white">delayed</strong>,
         published after the 15:30 PKT close — not real-time ticks. No official public PSX API exists; real-time ticks need a
-        pyPSX key (see README). If live data fails, this app falls back to the labelled 1 Dec 2026 snapshot — never invented prices.
+        pyPSX key (see README). If live data fails, this app falls back to the labelled 2 Dec 2026 snapshot — never invented prices.
       </p>
       {!live && liveError && (
         <p className="mt-3 rounded-xl bg-red-900/60 px-3 py-2 text-xs text-red-100">
@@ -611,18 +625,42 @@ function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
               </div>
             ) : (
               <p className="mt-1 text-sm text-zinc-500">
-                Live quote unavailable — last known: see tape snapshot (UIN 30 Nov / 1 Dec 2026). No price invented.
+                Live quote unavailable — last known: see tape snapshot (UIN 13 Nov–2 Dec 2026). No price invented.
               </p>
             )}
           </div>
           <div className="rounded-xl border border-zinc-200 p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Tape — UIN % (snapshot)</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Tape — UIN % (14-day series)</p>
             <p className="mt-1 text-sm">
-              30 Nov: <strong>{uin.nov30}%</strong> · 1 Dec: <strong>{uin.dec1}%</strong> · Change:{" "}
-              <strong>{uin.dec1 - uin.nov30 >= 0 ? "+" : ""}{uin.dec1 - uin.nov30}pp</strong>
+              2 Dec: <strong>{uin.series[13]}%</strong> · MA4 (27 Nov–2 Dec): <strong>{uin.ma4}%</strong> · 13 Nov:{" "}
+              <strong>{uin.series[0]}%</strong> · Change:{" "}
+              <strong>{uin.chg >= 0 ? "+" : ""}{uin.chg}pp</strong>
             </p>
-            <p className="mt-1 text-xs text-zinc-500">NCCPL daily files, 30 Nov / 1 Dec 2026. Not live — published ~5 PM daily.</p>
+            <p className="mt-1 text-xs text-zinc-500">
+              NCCPL daily files, 13 Nov–2 Dec 2026. Judge the 3–4 day average, not one day. Not live — published ~5 PM daily.
+            </p>
           </div>
+          {TICKER_LEVELS[selected.symbol] && (
+            <div className="rounded-xl border border-zinc-200 p-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">
+                Technical levels — AKD, 2 Dec 2026 (close Rs {TICKER_LEVELS[selected.symbol].close})
+              </p>
+              <p className="mt-1 text-sm">
+                Support: <strong>{TICKER_LEVELS[selected.symbol].s1} / {TICKER_LEVELS[selected.symbol].s2} / {TICKER_LEVELS[selected.symbol].s3}</strong>
+              </p>
+              <p className="text-sm">
+                Pivot: <strong>{TICKER_LEVELS[selected.symbol].pivot}</strong> · Resistance:{" "}
+                <strong>{TICKER_LEVELS[selected.symbol].r1} / {TICKER_LEVELS[selected.symbol].r2} / {TICKER_LEVELS[selected.symbol].r3}</strong>
+              </p>
+              <p className="mt-1 text-xs text-zinc-500">AKD Technical Daily 02-12-26, synopsis table. Levels only — not a call.</p>
+            </div>
+          )}
+          {selected.analystNote && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-amber-700">Analyst flag — note, not a verdict change</p>
+              <p className="mt-1 text-sm text-amber-900">{selected.analystNote}</p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -686,61 +724,82 @@ function TapeSection() {
         <p className="font-bold text-red-900">⚠ High UIN % alone is NOT a buy.</p>
         <p className="mt-1 text-sm text-red-800">
           On 1 Dec 2026, WAVES settled 98%, PACE 91%, WAVESAPP 92%, UNITY 77%, FNEL 81% — all Avoid / Strict Avoid.
-          The quadrant needs price direction, which the NCCPL files do not carry. High settlement + price up = accumulation;
-          high settlement + price down = distribution. The UIN file is half the quadrant.
+          On 27 Nov, UNITY settled 89.76% — still Strict Avoid. The quadrant needs price direction, which the NCCPL files
+          do not carry. High settlement + price up = accumulation; high settlement + price down = distribution. The UIN
+          file is half the quadrant. Judge the 3–4 day moving average (MA4), not one day.
         </p>
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        {MARKET_TOTALS.map((d) => (
-          <div key={d.date} className="rounded-xl border border-zinc-200 p-4">
-            <p className="font-bold">{d.date} — market totals</p>
-            <p className="mt-1 text-sm">
-              {d.tradeVolumeShares} · {d.tradeValue} traded
-            </p>
-            <p className="text-sm">
-              Settled: <strong>{d.settledVolumePct}% by volume</strong> · {d.settledValuePct}% by value
-            </p>
-            <p className="mt-1 text-xs text-zinc-500">Snapshot from NCCPL daily files (via BMA Research). Not live.</p>
-          </div>
-        ))}
+      <h4 className="mt-5 font-bold">Market totals — 14 trading days, 13 Nov–2 Dec 2026</h4>
+      <p className="text-xs text-zinc-500">
+        Sums of all ~491 symbol rows in each NCCPL UIN file (via BMA Research). 30 Nov totals corrected vs the earlier
+        2-day file: 660.9M shares / PKR 43.06B / 59.8% settled by volume — the old 635.1M / 62.2% excluded FLYNG and IMS.
+      </p>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full min-w-[640px] text-sm">
+          <thead>
+            <tr className="border-b text-left text-xs uppercase tracking-wide text-zinc-500">
+              <th className="py-2 pr-2">Date</th>
+              <th className="py-2 pr-2">Traded</th>
+              <th className="py-2 pr-2">Settled (vol)</th>
+              <th className="py-2 pr-2">Settled (val)</th>
+              <th className="py-2">NDM deals</th>
+            </tr>
+          </thead>
+          <tbody>
+            {MARKET_TOTALS.map((d) => (
+              <tr key={d.date} className="border-b border-stone-100">
+                <td className="py-1.5 pr-2 font-semibold">{d.date}</td>
+                <td className="py-1.5 pr-2">{d.tradeVolumeShares} · {d.tradeValue}</td>
+                <td className="py-1.5 pr-2 font-semibold">{d.settledVolumePct}%</td>
+                <td className="py-1.5 pr-2">{d.settledValuePct}%</td>
+                <td className="py-1.5">
+                  {d.ndmDeals == null ? "— (no file)" : `${d.ndmDeals} deals · ${d.ndmVolume} · ${d.ndmValue}`}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[560px] text-sm">
+      <h4 className="mt-5 font-bold">Per-stock UIN % — 2 Dec and the 3–4 day moving average</h4>
+      <p className="text-xs text-zinc-500">
+        UIN % (volume) from the NCCPL daily files, 13 Nov–2 Dec 2026. MA4 = mean over 27 Nov, 30 Nov, 1 Dec, 2 Dec;
+        MA3 = mean over 30 Nov, 1 Dec, 2 Dec. Highest MA4: ATLH 89.0, WAVESAPP 87.0, ASC 85.5. Lowest MA4: KEL 54.2.
+      </p>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b text-left text-xs uppercase tracking-wide text-zinc-500">
               <th className="py-2 pr-2">Ticker</th>
-              <th className="py-2 pr-2">30 Nov UIN</th>
-              <th className="py-2 pr-2">1 Dec UIN</th>
-              <th className="py-2 pr-2">Change</th>
+              <th className="py-2 pr-2">2 Dec UIN</th>
+              <th className="py-2 pr-2">MA4</th>
+              <th className="py-2 pr-2">MA3</th>
+              <th className="py-2 pr-2">Window mean</th>
+              <th className="py-2 pr-2">Chg vs 13 Nov</th>
               <th className="py-2">System verdict</th>
             </tr>
           </thead>
           <tbody>
             {TICKERS.map((t) => {
               const u = UIN[t.symbol];
-              const ch = u.dec1 - u.nov30;
               return (
                 <tr key={t.symbol} className="border-b border-stone-100">
                   <td className="py-1.5 pr-2 font-semibold">{t.symbol}</td>
-                  <td className="py-1.5 pr-2">
-                    <span className="mr-2 inline-block h-2 w-16 overflow-hidden rounded-full bg-stone-200 align-middle">
-                      <span className="block h-full rounded-full bg-stone-400" style={{ width: `${u.nov30}%` }} />
-                    </span>
-                    {u.nov30}%
-                  </td>
+                  <td className="py-1.5 pr-2">{u.series[13]}%</td>
                   <td className="py-1.5 pr-2">
                     <span className="mr-2 inline-block h-2 w-16 overflow-hidden rounded-full bg-stone-200 align-middle">
                       <span
-                        className={`block h-full rounded-full ${u.dec1 >= 65 ? "bg-emerald-600" : "bg-amber-500"}`}
-                        style={{ width: `${u.dec1}%` }}
+                        className={`block h-full rounded-full ${u.ma4 >= 65 ? "bg-emerald-600" : "bg-amber-500"}`}
+                        style={{ width: `${u.ma4}%` }}
                       />
                     </span>
-                    {u.dec1}%
+                    {u.ma4}%
                   </td>
-                  <td className={`py-1.5 pr-2 font-semibold ${ch >= 0 ? "text-emerald-700" : "text-red-700"}`}>
-                    {ch >= 0 ? "+" : ""}{ch}pp
+                  <td className="py-1.5 pr-2">{u.ma3}%</td>
+                  <td className="py-1.5 pr-2">{u.windowMean}%</td>
+                  <td className={`py-1.5 pr-2 font-semibold ${u.chg >= 0 ? "text-emerald-700" : "text-red-700"}`}>
+                    {u.chg >= 0 ? "+" : ""}{u.chg}pp
                   </td>
                   <td className="py-1.5">
                     <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${VERDICT_STYLE[t.verdict]}`}>{t.verdict}</span>
@@ -751,6 +810,72 @@ function TapeSection() {
           </tbody>
         </table>
       </div>
+
+      <h4 className="mt-5 font-bold">KseAlert — 2 Dec 2026 UIN % (top-30-by-value only)</h4>
+      <p className="text-xs text-zinc-500">
+        KseAlert covers these 9 tickers on 2 Dec 2026 and publishes no market total for that day. EFERT is not one of
+        the app&apos;s 30 tickers; it is shown because KseAlert covers it.
+      </p>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full min-w-[420px] text-sm">
+          <thead>
+            <tr className="border-b text-left text-xs uppercase tracking-wide text-zinc-500">
+              <th className="py-2 pr-2">Ticker</th>
+              <th className="py-2 pr-2">KseAlert 2 Dec UIN %</th>
+              <th className="py-2">NCCPL 2 Dec UIN % (volume)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {UIN_KSEALERT_2DEC.map((k) => (
+              <tr key={k.symbol} className="border-b border-stone-100">
+                <td className="py-1.5 pr-2 font-semibold">{k.symbol}</td>
+                <td className="py-1.5 pr-2">{k.uinPct}%</td>
+                <td className="py-1.5">{UIN[k.symbol] ? `${uinLatest(k.symbol)}%` : "— (not in the 30)"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h4 className="mt-5 font-bold">FIPI / LIPI — foreign flows, 13 Nov–2 Dec 2026</h4>
+      <p className="text-xs text-zinc-500">
+        Daily FIPI net (USD mn) from the BMA Capital daily investor-flow tables (NCCPL data). Positive = net foreign
+        buying that day. Cumulative figures: {FIPI_CUMULATIVE.source}.
+      </p>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full min-w-[420px] text-sm">
+          <thead>
+            <tr className="border-b text-left text-xs uppercase tracking-wide text-zinc-500">
+              <th className="py-2 pr-2">Date</th>
+              <th className="py-2">FIPI net (USD mn)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {FIPI_DAILY.map((f) => (
+              <tr key={f.date} className="border-b border-stone-100">
+                <td className="py-1.5 pr-2 font-semibold">{f.date}</td>
+                <td className={`py-1.5 font-semibold ${f.netUsdMn >= 0 ? "text-emerald-700" : "text-red-700"}`}>
+                  {f.netUsdMn >= 0 ? "+" : ""}{f.netUsdMn.toFixed(2)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-2 rounded-xl border border-zinc-200 p-3 text-sm">
+        <p className="font-semibold">Cumulative FIPI — {FIPI_CUMULATIVE.source}</p>
+        <p className="mt-1">
+          2 Dec: <strong>{FIPI_CUMULATIVE.day2Dec}</strong> · 1 Dec: <strong>{FIPI_CUMULATIVE.dec1}</strong> · 30 Nov:{" "}
+          <strong>{FIPI_CUMULATIVE.nov30}</strong>
+        </p>
+        <p className="mt-1">
+          WTD (30 Nov–2 Dec): <strong>{FIPI_CUMULATIVE.wtd30NovTo2Dec}</strong> · MTD (1–2 Dec):{" "}
+          <strong>{FIPI_CUMULATIVE.mtd1To2Dec}</strong> · FYTD (1 Jul–2 Dec):{" "}
+          <strong>{FIPI_CUMULATIVE.fytd1JulTo2Dec}</strong>
+        </p>
+        <p className="mt-1 text-xs text-zinc-600">{FIPI_CUMULATIVE_27NOV.note} Source: {FIPI_CUMULATIVE_27NOV.source} — FIPI CYTD {FIPI_CUMULATIVE_27NOV.cytd}, MTD {FIPI_CUMULATIVE_27NOV.mtdNov}.</p>
+      </div>
+      <p className="mt-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">{FIPI_DEBT_WARNING}</p>
 
       <h4 className="mt-5 font-bold">NDM off-market flags</h4>
       <p className="text-xs text-zinc-500">Negotiated deals, not order-book demand. Information, not a buy signal.</p>
@@ -771,8 +896,9 @@ function TapeSection() {
         ))}
       </ul>
       <p className="mt-3 text-xs text-zinc-500">
-        The system wants a 3–4 day UIN moving average and 10–30 day cumulative FIPI/LIPI flows. Two days is a snapshot, not a signal.
-        A daily ingest of the NCCPL files would build the moving average — that job is not in this build yet.
+        The system wants a 3–4 day UIN moving average and 10–30 day cumulative FIPI/LIPI flows. The MA4 is now live in
+        this build (as of 2 Dec 2026); a daily ingest of the NCCPL files would keep it current — that job is not in this
+        build yet. All figures are labelled with their source and date; nothing here is real-time.
       </p>
     </div>
   );
@@ -784,6 +910,22 @@ function DigestSection() {
       <div>
         <h4 className="font-bold">Market tape summary</h4>
         <p className="mt-1 text-zinc-700">{DIGEST.marketSummary}</p>
+      </div>
+      <div>
+        <h4 className="font-bold">KSE-100 technical levels — {KSE100_TECHNICAL.source}</h4>
+        <p className="mt-1 text-zinc-700">
+          Close <strong>{KSE100_TECHNICAL.close.toLocaleString("en-PK")}</strong> ({KSE100_TECHNICAL.change >= 0 ? "+" : ""}
+          {KSE100_TECHNICAL.change}, +{KSE100_TECHNICAL.changePct}%) · RSI <strong>{KSE100_TECHNICAL.rsi}</strong> ·{" "}
+          {KSE100_TECHNICAL.detail}
+        </p>
+        <p className="mt-1 text-zinc-700">
+          Support: <strong>{KSE100_TECHNICAL.support.join(" / ")}</strong> · Resistance:{" "}
+          <strong>{KSE100_TECHNICAL.resistance.join(" / ")}</strong> · Stance: <strong>{KSE100_TECHNICAL.stance}</strong>
+        </p>
+        <p className="mt-1 text-zinc-700">
+          Next catalyst: {KSE100_TECHNICAL.catalyst} Policy rate: {KSE100_TECHNICAL.policyRate}
+        </p>
+        <p className="mt-1 text-xs text-zinc-500">{KSE100_TECHNICAL.priorDay}</p>
       </div>
       <div>
         <h4 className="font-bold">FIPI / LIPI reading framework</h4>
@@ -1059,7 +1201,8 @@ function PaperTradingSection({ liveMap, liveReady }: { liveMap: Map<string, Live
   const scan = useMemo(() => {
     return TICKERS.map((t) => {
       const fails = killSwitchFailed(t);
-      const uin = UIN[t.symbol].dec1;
+      const uin = UIN[t.symbol].ma4;
+      const uinLatestDay = uinLatest(t.symbol);
       const live = liveMap.get(t.symbol);
       const priceUp = live?.changePct == null ? null : live.changePct > 0;
       let decision: string;
@@ -1069,16 +1212,16 @@ function PaperTradingSection({ liveMap, liveReady }: { liveMap: Map<string, Live
       } else if (t.verdict === "Avoid" || t.verdict === "Strict Avoid") {
         decision = `BLOCKED — system verdict is ${t.verdict}`;
       } else if (uin < 65) {
-        decision = `BLOCKED — 1 Dec UIN ${uin}% is below the 65% entry gate`;
+        decision = `BLOCKED — UIN MA4 (27 Nov–2 Dec) ${uin}% is below the 65% entry gate`;
       } else if (priceUp === null) {
         decision = "BLOCKED — price direction unknown (live quote unavailable), Quadrant-1 cannot be confirmed";
       } else if (!priceUp) {
-        decision = `NO BUY — price down + UIN ${uin}% is Quadrant-3 distribution, not accumulation`;
+        decision = `NO BUY — price down + UIN MA4 ${uin}% is Quadrant-3 distribution, not accumulation`;
       } else {
-        decision = `BUY SIGNAL — Quadrant-1: price up + UIN ${uin}% + kill-switch passed`;
+        decision = `BUY SIGNAL — Quadrant-1: price up + UIN MA4 ${uin}% + kill-switch passed`;
         ok = true;
       }
-      return { t, uin, priceUp, decision, ok };
+      return { t, uin, uinLatestDay, priceUp, decision, ok };
     });
   }, [liveMap]);
 
@@ -1121,7 +1264,7 @@ function PaperTradingSection({ liveMap, liveReady }: { liveMap: Map<string, Live
       <div className="rounded-xl border-2 border-amber-400 bg-amber-50 p-4">
         <p className="font-bold text-amber-900">SIMULATION ONLY — paper trading. No real money, no broker connection, no live orders.</p>
         <p className="mt-1 text-xs text-amber-800">
-          Rule engine: paper buy only on Quadrant-1 tape (price up + UIN ≥ 65%) + passed kill-switch + valuation gate.
+          Rule engine: paper buy only on Quadrant-1 tape (price up + UIN MA4 ≥ 65%, 27 Nov–2 Dec 2026) + passed kill-switch + valuation gate.
           Sells on Quadrant-2/3. Everything else is rejected with its reason shown. Price direction comes from the delayed live
           quote — if it is unavailable, buys are blocked rather than guessed.
         </p>
@@ -1159,7 +1302,7 @@ function PaperTradingSection({ liveMap, liveReady }: { liveMap: Map<string, Live
       <div>
         <p className="font-bold">Signal scanner — all 30 names {liveReady ? "(live price direction available)" : "(live quotes unavailable — buys blocked until they load)"}</p>
         <div className="mt-2 grid gap-2 md:grid-cols-2">
-          {scan.map(({ t, uin, decision, ok }) => {
+          {scan.map(({ t, uin, uinLatestDay, decision, ok }) => {
             const live = liveMap.get(t.symbol);
             return (
               <div key={t.symbol} className={`rounded-xl border p-3 ${ok ? "border-emerald-300 bg-emerald-50" : "border-zinc-200"}`}>
@@ -1170,7 +1313,7 @@ function PaperTradingSection({ liveMap, liveReady }: { liveMap: Map<string, Live
                   )}
                 </div>
                 <p className="mt-1 text-xs text-zinc-600">
-                  1 Dec UIN {uin}% · {live?.changePct != null ? `price ${live.changePct >= 0 ? "up" : "down"} ${fmt(live.changePct)}% (delayed)` : "price direction unknown"}
+                  MA4 UIN {uin}% · 2 Dec {uinLatestDay}% · {live?.changePct != null ? `price ${live.changePct >= 0 ? "up" : "down"} ${fmt(live.changePct)}% (delayed)` : "price direction unknown"}
                 </p>
                 <p className="mt-1 text-xs font-semibold">{decision}</p>
               </div>
@@ -1220,6 +1363,24 @@ function PlaybooksSection() {
             </div>
           ))}
         </div>
+      </div>
+      <div>
+        <h4 className="font-bold">{ADVANCES_CHECK.title}</h4>
+        <p className="mt-1 text-xs text-zinc-500">Source: {ADVANCES_CHECK.source}. A new lens from the audio lessons — it does not exist in the written 12-phase system yet.</p>
+        <p className="mt-2 text-zinc-700">{ADVANCES_CHECK.mechanism}</p>
+        <p className="mt-2 font-semibold">Checks</p>
+        <ul className="mt-1 list-disc space-y-1 pl-5 text-zinc-700">
+          {ADVANCES_CHECK.checks.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ul>
+        <p className="mt-2 font-semibold">Risks</p>
+        <ul className="mt-1 list-disc space-y-1 pl-5 text-zinc-700">
+          {ADVANCES_CHECK.risks.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+        <p className="mt-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">{ADVANCES_CHECK.flag}</p>
       </div>
       <div>
         <h4 className="font-bold">Shariah screen (KMI-30) — as a quality filter</h4>
@@ -1679,7 +1840,7 @@ export default function Home() {
             {[
               ["30", "tickers researched"],
               ["6", "kill-switch checks per ticker"],
-              ["2 days", "of real NCCPL tape data"],
+              ["14 days", "of real NCCPL tape data"],
               ["PKR 1M", "virtual paper-trading cash"],
             ].map(([big, small]) => (
               <div key={small} className="rounded-2xl border border-stone-200/80 bg-white p-4">
@@ -1706,11 +1867,11 @@ export default function Home() {
             {[
               ["30-ticker analyser", "Pick any of 30 researched stocks — 15 blue chips and 15 penny names. You get a verdict (Accumulate, Trade, Monitor, Avoid), a 0–100 score, the thesis in plain words, the risks, and the entry idea."],
               ["Kill-switch audit", "A 12-minute forensic check on every ticker — auditor opinion, debt, cash flow, earnings quality, free float, market-cap maths. If it fails, the app says so plainly and blocks the trade."],
-              ["Real NCCPL tape tool", "Real settlement data from NCCPL for 30 Nov & 1 Dec 2026 — who actually took delivery, and who was just day-trading. With the warning that high settlement alone is never a buy."],
+              ["Real NCCPL tape tool", "Real settlement data from NCCPL for 13 Nov–2 Dec 2026 (14 trading days) — who actually took delivery, and who was just day-trading — with the 3–4 day moving average and the warning that high settlement alone is never a buy."],
               ["Daily digest", "A short daily briefing: what the market did, what the tape says, and which corporate actions need your attention — with the exact protocol for each one."],
               ["Portfolio tracker", "Add your holdings and see your core 60–70% / satellite 30–40% balance, whether each position can exit in one session, and a dividend log that keeps you reinvesting 100%. No margin — the guardrail blocks it."],
               ["Paper trading — PKR 1M virtual", "Practise the exact same rules with PKR 1,000,000 of virtual cash. The scanner only buys on Quadrant-1 tape plus a passed kill-switch — and tells you why it blocked everything else. No real money, no broker connection."],
-              ["Playbooks & ratios glossary", "The valuation playbook by sector, the corporate-actions playbook (rights, buybacks, bonus, splits, IPOs, dividends), the Shariah screen, and 13 ratios explained in plain language."],
+              ["Playbooks & ratios glossary", "The valuation playbook by sector, the corporate-actions playbook (rights, buybacks, bonus, splits, IPOs, dividends), the customer-advances (float) check, the Shariah screen, and 13 ratios explained in plain language."],
             ].map(([title, body]) => (
               <div key={title} className="rounded-2xl border border-stone-200/80 bg-white p-5">
                 <p className="font-bold">{title}</p>
@@ -1758,7 +1919,7 @@ export default function Home() {
           <div className="mt-4 space-y-4">
             {[
               ["Is this investment advice?", "No. PSX Copilot is research, not advice. It is a research and education tool built on a learned 12-phase system. It is not a licensed investment adviser, not a recommendation to buy or sell, and no returns are guaranteed. You make your own decision."],
-              ["Are the prices live?", "No — they are delayed. Quotes come from PSX Lens (source data PSX) and are published after the 15:30 PKT close, not as real-time ticks. Every live figure shows its timestamp and source, and if the fetch fails the app falls back to the labelled 1 Dec 2026 snapshot — it never invents a price."],
+              ["Are the prices live?", "No — they are delayed. Quotes come from PSX Lens (source data PSX) and are published after the 15:30 PKT close, not as real-time ticks. Every live figure shows its timestamp and source, and if the fetch fails the app falls back to the labelled 2 Dec 2026 snapshot — it never invents a price."],
               ["Is the trading real?", "No. Paper trading only — PKR 1,000,000 of virtual cash, no real money, no broker connection, no live orders. It exists so you can practise the system's rules before risking anything real."],
               ["What does the score mean?", "The 0–100 score is this app's own derivation from the system's checks — verdict, kill-switch, tape and valuation. It is not a figure from the lessons and not a live price."],
               ["Why do some good-looking stocks say Avoid?", "Because the kill-switch comes first. A stock can have a great story and still fail on debt, cash flow, governance or free float — WAVES settled 98% on 1 Dec and is still Avoid. The system would rather miss a trade than hold a trap."],
@@ -1797,7 +1958,7 @@ export default function Home() {
           <Analyser liveMap={liveMap} />
         </Section>
 
-        <Section id="tape" kicker="Step 2 · Tape" title="Tape tool — real NCCPL data" sub="UIN settlement from the NCCPL daily files, 30 Nov & 1 Dec 2026. Daily snapshot, published ~5 PM — not real-time.">
+        <Section id="tape" kicker="Step 2 · Tape" title="Tape tool — real NCCPL data" sub="UIN settlement from the NCCPL daily files, 13 Nov–2 Dec 2026 (14 trading days), with the 3–4 day moving average and FIPI/LIPI flows. Daily snapshot, published ~5 PM — not real-time.">
           <TapeSection />
         </Section>
 
@@ -1813,7 +1974,7 @@ export default function Home() {
           <PaperTradingSection liveMap={liveMap} liveReady={live !== null} />
         </Section>
 
-        <Section id="playbooks" kicker="Learn the system" title="Playbooks & ratios" sub="Valuation by sector, corporate actions, Shariah screen, and the 13-ratio glossary from the system.">
+        <Section id="playbooks" kicker="Learn the system" title="Playbooks & ratios" sub="Valuation by sector, corporate actions, the customer-advances (float) check, Shariah screen, and the 13-ratio glossary from the system.">
           <PlaybooksSection />
         </Section>
 
@@ -1850,7 +2011,7 @@ export default function Home() {
         )}
 
         <footer className="rounded-3xl border border-stone-200/80 bg-white p-5 text-xs leading-relaxed text-stone-500 sm:p-6">
-          <p><strong className="text-stone-700">Data &amp; honesty notes.</strong> Live quotes: PSX Lens (api.psxlens.com), source data PSX — delayed, published after the 15:30 PKT close, not real-time ticks; no official public PSX API exists. UIN / FIPI-LIPI: NCCPL daily files, 30 Nov / 1 Dec 2026 snapshot. System content: the 12-phase PSX system learned from Mehwish NDU Botim&apos;s audio lessons via Google AI Studio, and the 6-tab CSV Zain pasted on 1 Dec 2026. {DISCLAIMER}</p>
+          <p><strong className="text-stone-700">Data &amp; honesty notes.</strong> Live quotes: PSX Lens (api.psxlens.com), source data PSX — delayed, published after the 15:30 PKT close, not real-time ticks; no official public PSX API exists. UIN / FIPI-LIPI: NCCPL daily files, 13 Nov–2 Dec 2026 (14 trading days), via BMA Research; FIPI cumulatives FinHisaab / NCCPL, 2 Dec 2026; KseAlert 2 Dec UIN % for 9 tickers. Technical levels: AKD Technical Daily 02-12-26. System content: the 12-phase PSX system learned from Mehwish NDU Botim&apos;s audio lessons via Google AI Studio, and the 6-tab CSV Zain pasted on 1 Dec 2026. {DISCLAIMER}</p>
           <p className="mt-2">PSX Copilot · DevMate · Built Dec 2026. Market data is licensed by PSX — get a licence (marketdatarequest@psx.com.pk) before commercial use.</p>
         </footer>
       </main>

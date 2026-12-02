@@ -75,6 +75,32 @@ export const CORPORATE_ACTIONS: PlaybookItem[] = [
   },
 ];
 
+/** Customer advances (float) check — a new analytical lens from the audio lesson.
+ *  Source: WhatsApp audio "Customer Advances", Phase 12 Day 6, 2 Dec 2026
+ *  (Urdu, 7 min 40 sec; transcribed locally with whisper-small — garbled
+ *  passages are marked in the synthesis file, not filled in). This lens does
+ *  NOT exist in the written 12-phase system; it is a playbook entry, not a
+ *  verdict change. */
+export const ADVANCES_CHECK = {
+  title: "Customer advances (float) check",
+  source: "WhatsApp audio 'Customer Advances', Phase 12 Day 6, 2 Dec 2026 (Urdu)",
+  mechanism:
+    "Advances from customers = cash paid by customers/dealers before delivery, booked under current liabilities as 'Advances from customers' in the annual report. Three meanings: (1) proven demand — people queue to pay before getting the goods; (2) free, interest-free working capital — money arrives before the product is made, so the company may not need loans; (3) the float can be invested to earn other income.",
+  checks: [
+    "Advances as % of sales — the higher the advance, the stronger the demand pull.",
+    "Quarter-on-quarter trend — a fall in advances is an early warning that demand / product momentum is fading.",
+    "Compare across competitors (e.g. Suzuki vs Honda vs Toyota bookings) — whose bookings are growing tells you where demand is moving.",
+  ],
+  risks: [
+    "Rate sensitivity — when interest rates fall, the interest earned on the float falls and earnings drop with it.",
+    "Delivery / regulatory risk — advances are still a liability: the goods must be delivered or the money returned. Regulators cap advances (auto booking cap 20%) and can penalise late delivery (Competition Commission inquiry into the auto sector; 60-day delivery rule).",
+    "Advances can flatter the balance sheet — a company can pass the debt screens while carrying huge advances that must be delivered or refunded. Treat advances as a separate check, not as evidence of a clean balance sheet.",
+    "Tension with the EPS-quality check: float-driven other income is not core earnings. Check core earnings are growing alongside float income, and whether float income collapses when rates fall.",
+    "Do not be fooled by a big cash balance alone — cash can disappear.",
+  ],
+  flag: "The audio's example numbers are illustrative and UNVERIFIED — do NOT present them as data: Indus Motor 'Rs 5bn vs 31bn / 51%' (self-contradictory in the transcript; the speaker says they are examples) and Honda Atlas 'Rs 44bn'. Verify against the annual report before use. Phase-label mismatch: the audio calls this 'Phase 12' but the written system's Phase 12 is corporate actions (dividends, bonus, rights, IPOs, buybacks) — the two Phase 12s need reconciling before this lesson is merged into the system.",
+};
+
 export const VALUATION_PLAYBOOK: { sector: string; tool: string; note: string }[] = [
   { sector: "Banks", tool: "P/B + ROE", note: "P/E misleads for banks." },
   { sector: "Cement, steel, heavy debt", tool: "EV / EBITDA and EV per ton", note: "Evaluates enterprise debt burden alongside plants." },
@@ -104,26 +130,78 @@ export const SHARIAH_SCREEN: { rule: string; limit: string }[] = [
   { rule: "Market price vs net liquid assets per share", limit: "Price at or above net liquid assets per share" },
 ];
 
-/** Daily Digest — 1 Dec 2026, from the real NCCPL files and the system. */
+/** KSE-100 technical view — AKD Technical Daily, 2 Dec 2026 (REP-019, Kamal Ahmed).
+ *  Only levels actually stated in that daily are shown here. */
+export const KSE100_TECHNICAL = {
+  date: "2 Dec 2026",
+  source: "AKD Technical Daily 02-12-26",
+  headline: "Faces a bullish trading session",
+  close: 177581,
+  change: 842,
+  changePct: 0.48,
+  rsi: 61.54,
+  support: [177100, 176500, 176000],
+  resistance: [178100, 178800, 179500],
+  stance: "Accumulate on dips, risk below support",
+  detail:
+    "4.1% above its 200-period moving average; trend oscillators bullish for 19 consecutive periods; volume −13% vs the prior session (subdued participation); intraday high +1,037 points.",
+  catalyst: "IMF 4th EFF + 3rd RSF Board meeting expected 11 Dec 2026 (AKD Stock Smart weekly, 30 Nov 2026) — the next catalyst.",
+  policyRate: "12.00% (Nov 2026; reversed from 10.50% in Jan 2026 — AKD weekly, 30 Nov 2026).",
+  priorDay: "27 Nov 2026: close 178,061 (−61), RSI 65.04, support 177,500/176,500/176,000, resistance 178,500/179,100/179,800, volume +36% vs prior session (AKD Technical Daily 27-11-26).",
+};
+
+/** Per-ticker support / resistance — AKD Technical Daily, 2 Dec 2026, synopsis
+ *  table. Only the 12 app tickers that appear in that table are listed; the
+ *  other 18 do not appear in it (ASC appears only in the Sell-on-Strength list). */
+export interface TickerLevels {
+  close: number;
+  chgPct: number;
+  s1: number;
+  s2: number;
+  s3: number;
+  pivot: number;
+  r1: number;
+  r2: number;
+  r3: number;
+}
+
+export const TICKER_LEVELS: Record<string, TickerLevels> = {
+  MEBL: { close: 549.28, chgPct: 0.31, s1: 547.52, s2: 545.77, s3: 543.53, pivot: 549.76, r1: 551.51, r2: 553.75, r3: 555.5 },
+  MARI: { close: 725.36, chgPct: 1.01, s1: 719.91, s2: 714.45, s3: 710.41, pivot: 723.95, r1: 729.41, r2: 733.45, r3: 738.91 },
+  LUCK: { close: 421.05, chgPct: 0.84, s1: 418.31, s2: 415.57, s3: 413.6, pivot: 420.28, r1: 423.02, r2: 424.99, r3: 427.73 },
+  FFC: { close: 578.01, chgPct: 0.49, s1: 574.18, s2: 570.34, s3: 566.44, pivot: 578.08, r1: 581.92, r2: 585.82, r3: 589.66 },
+  SYS: { close: 112.18, chgPct: 0.38, s1: 111.8, s2: 111.43, s3: 110.95, pivot: 112.28, r1: 112.65, r2: 113.13, r3: 113.5 },
+  OGDC: { close: 308.78, chgPct: 0.3, s1: 307.86, s2: 306.95, s3: 305.88, pivot: 308.93, r1: 309.84, r2: 310.91, r3: 311.82 },
+  NML: { close: 133.03, chgPct: 0.63, s1: 132.57, s2: 132.11, s3: 131.7, pivot: 132.98, r1: 133.44, r2: 133.85, r3: 134.31 },
+  HUBC: { close: 210.75, chgPct: 0.1, s1: 210.18, s2: 209.62, s3: 208.83, pivot: 210.97, r1: 211.53, r2: 212.32, r3: 212.88 },
+  PSO: { close: 356.82, chgPct: -0.47, s1: 355.48, s2: 354.14, s3: 351.88, pivot: 357.74, r1: 359.08, r2: 361.34, r3: 362.68 },
+  HUMNL: { close: 8.24, chgPct: 0.73, s1: 8.05, s2: 7.85, s3: 7.71, pivot: 8.19, r1: 8.39, r2: 8.53, r3: 8.73 },
+  ASL: { close: 15.59, chgPct: -0.95, s1: 15.44, s2: 15.3, s3: 15.09, pivot: 15.65, r1: 15.79, r2: 16.0, r3: 16.14 },
+  WTL: { close: 1.2, chgPct: 1.69, s1: 1.18, s2: 1.16, s3: 1.14, pivot: 1.2, r1: 1.22, r2: 1.24, r3: 1.26 },
+};
+
+/** Daily Digest — 2 Dec 2026, from the AKD Technical Daily and the real NCCPL files. */
 export const DIGEST = {
-  date: "1 Dec 2026",
+  date: "2 Dec 2026",
   marketSummary:
-    "Market settled 56.7% by volume (PKR 20.26B traded, 514.7M shares), down from 62.2% on 30 Nov (PKR 42.01B). Blue-chip settlement fell across the board (MEBL 78→63, OGDC 84→71, FFC 75→58). NDM was quiet: 23 deals, 10.9M shares, PKR 155.6M, vs 78 deals / PKR 2.95B on 30 Nov.",
+    "KSE-100 closed 177,581 (+842, +0.48%) on 2 Dec 2026, RSI 61.54 — AKD Technical Daily 02-12-26: 'Faces a bullish trading session'. Support 177,100 / 176,500 / 176,000; resistance 178,100 / 178,800 / 179,500. AKD's instruction: accumulate on dips, risk below support. Volume fell 13% vs the prior session (subdued participation); the index sits 4.1% above its 200-period moving average with trend oscillators bullish for 19 consecutive periods. Market tape (NCCPL, 2 Dec): 604.9M shares, PKR 33.01B traded, settled 54.3% by volume / 70.9% by value. Next catalyst: IMF 4th EFF + 3rd RSF Board meeting expected 11 Dec 2026 (AKD weekly, 30 Nov). Policy rate 12.00% (Nov, reversed from 10.50% in Jan).",
   fipiLipi:
     "FIPI + LIPI = 0 — money does not leave the market, shares move from weak to strong hands. Track patient money (mutual funds, banks, insurance) over 10-30 day cumulative windows, never 1-day prints. Index down + institutions buying = strong bottoming. Index up + institutions selling = retail trap. Index up + institutions buying = confirmed uptrend. Foreign selling alone does not decide the market: foreigners sold for 22+ months while KSE-100 rallied from 50,000 to 170,000, because local institutions were buying.",
   fipiLipiNote:
-    "Honest limit: cumulative FIPI/LIPI flow totals are NOT in the NCCPL files held for 30 Nov / 1 Dec 2026, so no flow numbers are shown here. The framework above is the system's reading method; the numbers need the daily NCCPL FIPI/LIPI file.",
+    "Real flows, 2 Dec 2026 (FinHisaab / NCCPL): FIPI 2 Dec +$0.45M (KseAlert: +$461,436), 1 Dec −$0.54M, 30 Nov −$4.09M; cumulative WTD (30 Nov–2 Dec) −$4.11M, MTD (1–2 Dec) −$0.08M, FYTD (1 Jul–2 Dec) −$72.80M. Daily BMA series 13 Nov–2 Dec: foreigners net sellers on 9 of 14 days, heaviest 30 Nov (−$5.29M corporates). Mutual funds were net equity sellers most days (heaviest −$8.65M on 2 Dec) while individuals bought almost every day (+$5.87M on 2 Dec). Per the system's own rules, the window shows no institutional-accumulation signal — retail absorbing institutional/foreign supply in a sideways market. Debt-column warning: FIPI/LIPI tables must use the EQUITY column only — e.g. 20 Nov Mutual Funds +$124.06M was entirely debt. Longer view (AKD, 27 Nov): FIPI CYTD −$666.50M, MTD −$14.99M.",
   movers: [
-    { symbol: "CNERGY", text: "UIN 69% → 86% on 10.1M shares — settlement conviction jumped a full day after the market fell. Cyclical turnaround: trade swings, book profits." },
-    { symbol: "ATLH", text: "UIN 77% → 93% — highest blue-chip settlement on 1 Dec. Core compounder; no kill-switch flag in the system notes." },
-    { symbol: "PIBTL", text: "UIN 91% → 56% (13.7M → 3.4M shares) after the 9.75M-share off-market block at Rs 13.40 on 30 Nov. Turnaround thesis unchanged; entry is on pullbacks, not on one day's tape." },
-    { symbol: "KEL", text: "20.0M shares, only 50% settled, plus a 4.18M-share off-market print at Rs 5.97. Heavy trading, half of it churn — and the kill-switch already fails it on debt and 9% float." },
-    { symbol: "WAVES / PACE", text: "WAVES 98% and PACE 91% settled on 1 Dec — both Avoid. Proof that high UIN alone is not a buy: the quadrant needs price direction." },
+    { symbol: "TELE", text: "UIN 92% on 2 Dec (MA4 74.0) — the steadiest climber in the window, 34% on 23 Nov → 92% on 2 Dec. Still Avoid per the system: tape alone is not a buy, and the 96% float already fails the kill-switch." },
+    { symbol: "ATLH", text: "MA4 89.0 — highest of the 30 as of 2 Dec (98% on 2 Dec, window mean 87.2). Core compounder; no kill-switch flag in the system notes." },
+    { symbol: "KEL", text: "MA4 54.2 — lowest of the 30 as of 2 Dec; 46% on 8.5M shares on 2 Dec (76% on 30 Nov → 50% → 46%). Weakest settler of the window despite heavy volume. Avoid — debt and 9% float already fail the kill-switch." },
+    { symbol: "PIBTL", text: "UIN 91% (30 Nov) → 56% → 49% (2 Dec); MA4 69.0. Turnaround thesis unchanged; entry is on pullbacks, not on one day's tape. Two separate 9.75M-share off-market blocks printed 27 Nov (Rs 13.25) and 30 Nov (Rs 13.40)." },
+    { symbol: "GGGL", text: "95% settled on 5.4M shares on 2 Dec; MA4 80.8. Decent compounder — but high UIN alone is never the buy case; the quadrant needs price direction." },
+    { symbol: "WAVES", text: "89% on 2 Dec but MA4 only 67.2 after 3–4% on 26–27 Nov (35.6M shares, ~1.05M settled on 27 Nov). Avoid. Proof that one day is not a trend — judge the moving average." },
   ],
   watchItems: [
+    { symbol: "ASC", text: "AKD Sell on Strength 7.80 → 7.10 (stop 8.10) in BOTH the 27 Nov and 2 Dec 2026 Technical Dailies (closes 7.78 / 7.64). Consistent with Strict Avoid — noted, not a new verdict." },
     { symbol: "ANL", text: "Court-restructuring deadline 31 Dec 2026 — plant sale bidder delayed to that date. Protocol: speculative event play only; avoid until final legal clearance and debt settlement." },
     { symbol: "TELE", text: "STL right-issue cash call — Telecard must contribute cash to Supernet's right issue. Protocol: subscribe only if proceeds fund high-ROIC expansion AND sponsors subscribe 100%; otherwise sell the unpaid rights. TELE's 96% float already fails the kill-switch." },
-    { symbol: "PIBTL", text: "Off-market block 9.75M shares at Rs 13.40 on 30 Nov (IGI Finex, Rs 130.65M). Protocol: NDM is negotiated, not order-book demand — information, not a buy signal." },
+    { symbol: "PIBTL", text: "Off-market blocks 9.75M shares at Rs 13.25 on 27 Nov and Rs 13.40 on 30 Nov (IGI Finex, Rs 130.65M). Protocol: NDM is negotiated, not order-book demand — information, not a buy signal." },
   ],
 };
 

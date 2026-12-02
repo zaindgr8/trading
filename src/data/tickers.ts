@@ -38,6 +38,10 @@ export interface Ticker {
   risks: string[];
   valuationMetric: string;
   entryIdea: string;
+  /** Broker/research flag from the research folder — a note, never a verdict
+   *  change. Tactical AKD daily calls are 1–3 day technical calls, not
+   *  fundamental ratings, and do not override the system's verdict. */
+  analystNote?: string;
   killSwitch: KillCheck[];
 }
 
@@ -136,6 +140,8 @@ export const TICKERS: Ticker[] = [
     risks: ["Textile export contraction", "Energy costs"],
     valuationMetric: "Sum-of-the-parts / breakup value",
     entryIdea: "Buy at deep discounts to book value during textile export contractions.",
+    analystNote:
+      "Mixed evidence — do not present the AKD target as current without the caveat: AKD BUY, Dec-2026 TP 318 (AKD weekly, 9 Jan 2026; AKD Textile, 3 Feb 2026) sits alongside 2QFY26E earnings −73% YoY (EPS Rs 2.5) on lower dividend income from power associates, and FY26 NPAT −9% YoY to Rs 5.5bn (EPS Rs 15.6), gross margin 9.8%, final dividend Rs 2.0/sh (AKD weekly, 30 Nov 2026). JS Global: NML is a potential MSCI FM upgrade candidate (free-float mcap US$102mn / total mcap US$228mn). Verdict unchanged.",
     killSwitch: cleanKill,
   },
   {
@@ -156,6 +162,8 @@ export const TICKERS: Ticker[] = [
     risks: ["IPP contract renegotiation", "Circular debt"],
     valuationMetric: "Dividend yield & free-cash-flow yield",
     entryIdea: "High-yield cash cow. Buy for income stream; monitor IPP contract renegotiations.",
+    analystNote:
+      "Analyst flag — NOT a verdict change: AKD rates HUBC SELL, Dec-2026 TP 196 (AKD Stock Smart weekly, 9 Jan 2026, price then Rs 233) — the only SELL among AKD's covered app tickers. That call is from Jan 2026 and nothing later in the research folder updates it, so the system verdict is unchanged until fresher evidence arrives. AKD's Jan–Feb tactical daily calls were 1–3 day technical BUYs and do not override the SELL rating. Close Rs 210.75 on 2 Dec 2026 (AKD Technical Daily 02-12-26).",
     killSwitch: cleanKill,
   },
   {
@@ -225,6 +233,8 @@ export const TICKERS: Ticker[] = [
     risks: ["Reko Diq / Balochistan delays (gateway 2028)", "Coal import policy", "No dividends yet", "High historical debt"],
     valuationMetric: "EV / sales or P/B (turnaround — P/E misleading)",
     entryIdea: "Accumulate on pullbacks. Solid long-term fundamental asset.",
+    analystNote:
+      "Positive flag — NOT a verdict change: most frequent tactical BUY name in AKD's 2026 dailies (BUY calls on 6 and 30 Jan; 2, 13, 16, 17, 18, 19 and 20 Feb; 18 May; 12 Jun), and JS Global names PIBTL as the Reko Diq port handler (port handling awarded to PIBTL; Reko Diq beneficiary). Also a top weekly laggard, −2.9% WoW (AKD weekly, 30 Nov 2026), and UIN settlement fell 91% → 56% → 49% across 30 Nov–2 Dec. The folder gives no fundamental rating — do not upgrade on this alone.",
     killSwitch: [
       kill("Auditor opinion", "pass", "No adverse opinion noted in the system notes."),
       kill("Interest coverage / debt", "watch", "High historical debt — watch ICR against the 1.5x reject line."),
@@ -276,6 +286,8 @@ export const TICKERS: Ticker[] = [
     risks: ["Non-Shariah", "Ad revenues tied to GDP growth", "Media disruption from YouTube / digital platforms"],
     valuationMetric: "P/E (consolidated) — check consolidated earnings, not standalone",
     entryIdea: "Monitor consolidated earnings. Viable for trade only during economic / advertising booms.",
+    analystNote:
+      "Most frequent tactical SELL name in AKD's 2026 dailies — SELL calls on 6, 21, 22, 23 and 27 Jan; 10 Feb; 18, 19, 25 and 29 May; 2, 3, 8 and 12 Jun (targets mostly 10.10–13.60). Price fell from ~Rs 13.97 (6 Jan) to Rs 8.24 (2 Dec 2026). Consistent with the Monitor stance — noted, not a new verdict.",
     killSwitch: [
       kill("Auditor opinion", "pass", "No adverse opinion noted in the system notes."),
       kill("Interest coverage / debt", "pass", "No ICR flag in the system notes."),
@@ -429,6 +441,8 @@ export const TICKERS: Ticker[] = [
     risks: ["Burned Rs 39 crore operational cost to make Rs 19 crore revenue", "97% free float via endless rights", "Blocked suspicious takeover", "Non-Shariah despite halal meat"],
     valuationMetric: "No valuation applies — the business destroys capital",
     entryIdea: "Strict avoid. Pure speculative instrument with chronic cash burn.",
+    analystNote:
+      "AKD Sell on Strength 7.80 → 7.10 (stop 8.10) in BOTH the 27 Nov and 2 Dec 2026 Technical Dailies (closes 7.78 / 7.64) — the only app ticker in either day's call lists on 2 Dec. Consistent with Strict Avoid — noted, not a new verdict.",
     killSwitch: [
       kill("Auditor opinion", "pass", "No adverse opinion noted in the system notes."),
       kill("Interest coverage / debt", "fail", "Chronic cash burn — the model cannot service capital."),

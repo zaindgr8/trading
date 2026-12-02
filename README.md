@@ -11,12 +11,12 @@ Built on the 12-phase PSX equity research / trading system learned from Mehwish 
 ## What is in the app
 
 - **Ticker analyser** — all 30 system tickers (15 blue chips + 15 penny vault), each with verdict, app-derived 0–100 score, thesis, risks, kill-switch audit and the full 6-stage breakdown.
-- **Tape tool** — real NCCPL UIN settlement data for 30 Nov & 1 Dec 2026 (market totals, per-stock UIN % both days, NDM off-market flags), with the correction that high UIN % alone is NOT a buy.
-- **Daily Digest (1 Dec 2026)** — market tape summary, FIPI/LIPI reading framework, tape movers, corporate-action watch items (ANL court deadline, TELE right issue, PIBTL block).
+- **Tape tool** — real NCCPL UIN settlement data for 13 Nov–2 Dec 2026 (14 trading days: market totals, per-stock UIN % series with MA4/MA3, KseAlert 2 Dec UIN % for 9 tickers, NDM off-market flags, daily + cumulative FIPI/LIPI), with the correction that high UIN % alone is NOT a buy and the debt-column warning for FIPI/LIPI tables.
+- **Daily Digest (2 Dec 2026)** — KSE-100 technical view (AKD Technical Daily 02-12-26: close 177,581, RSI 61.54, support/resistance, IMF Board meeting 11 Dec catalyst), market tape summary, real FIPI/LIPI flows, tape movers, corporate-action watch items (ASC sell-on-strength, ANL court deadline, TELE right issue, PIBTL block).
 - **Portfolio tracker** — in-session holdings, core 60–70% / satellite 30–40% band check, ADTV one-session exit check, dividend reinvestment log, zero-leverage guardrail. When you are logged in with your email, holdings are saved to your Supabase account and loaded again next time.
 - **Your profile** — your email, name, member-since date, last sign-in and total sign-ins, plus recent sign-in history, all from your Supabase profile (created on sign-up, updated on every sign-in).
-- **Paper trading** — PKR 1M virtual cash, signal scanner, rule engine (buy only Quadrant-1 tape + passed kill-switch + valuation; sell Quadrant-2/3). Simulation only, no broker connection.
-- **Playbooks & ratios** — sector-correct valuation, corporate actions, KMI-30 Shariah screen, 13-ratio glossary.
+- **Paper trading** — PKR 1M virtual cash, signal scanner, rule engine (buy only Quadrant-1 tape — price up + UIN MA4 ≥ 65% — + passed kill-switch + valuation; sell Quadrant-2/3). Simulation only, no broker connection.
+- **Playbooks & ratios** — sector-correct valuation, corporate actions, customer-advances (float) check, KMI-30 Shariah screen, 13-ratio glossary.
 - **Roadmap** — analyser first, bot phase 2 via a partner API (no public retail broker API exists).
 
 ## Live data — what is live, what is a snapshot
@@ -26,8 +26,8 @@ There is **no official public PSX API**. PSX states market-data reuse needs a li
 | Figure | Status | Source |
 |---|---|---|
 | Stock quotes & KSE-100 / KSE-30 / KMI-30 indices | **Live, but delayed** — published after the 15:30 PKT close, not real-time ticks | PSX Lens (`api.psxlens.com`), source data PSX. Free, no key needed (120 req/min; a free key raises it to 600). Verified by fetching `/v1/quotes/OGDC`, `/v1/quotes/PIBTL` and `/v1/indices` on 1 Dec 2026. |
-| NCCPL UIN settlement % | **Snapshot — 30 Nov & 1 Dec 2026**, labelled with its date | NCCPL daily files (via BMA Research). Published ~5 PM daily, not real-time. |
-| FIPI / LIPI flows | **Snapshot framework only** — cumulative totals are not in the files held, so no flow numbers are shown | System reading method only; needs the daily NCCPL FIPI/LIPI file. |
+| NCCPL UIN settlement % | **Snapshot — 13 Nov–2 Dec 2026 (14 trading days)**, labelled with its date; 3–4 day moving average (MA4) per stock | NCCPL daily files (via BMA Research). Published ~5 PM daily, not real-time. 30 Nov totals corrected: 660.9M shares / PKR 43.06B / 59.8% settled by volume. |
+| FIPI / LIPI flows | **Snapshot — daily FIPI 13 Nov–2 Dec 2026 (BMA tables) + cumulative FinHisaab/NCCPL, 2 Dec 2026** (WTD −$4.11M, MTD −$0.08M, FYTD −$72.80M) | BMA Research tables + FinHisaab/NCCPL; KseAlert 2 Dec +$461,436. Equity column only — the Debt column creates phantom flows. |
 | Real-time ticks | **Not available without a key** | pyPSX offers live ticks/WebSocket, but only with a free API key (signup at markets.pypsx.com). See "Upgrading to real-time" below. |
 
 Every live number in the UI shows its timestamp and source. If the live fetch fails, the UI falls back to the labelled Dec 2026 snapshot — it never invents a price.
@@ -134,7 +134,7 @@ src/
     api/access/route.ts # hidden owner-fallback login (static user, env vars only)
   data/
     tickers.ts          # 30 tickers: verdicts, scores, kill-switch, thesis
-    tape.ts             # real NCCPL UIN data 30 Nov / 1 Dec 2026 + NDM flags
+    tape.ts             # real NCCPL UIN data 13 Nov–2 Dec 2026 (14 days) + MA4 + FIPI/LIPI + NDM flags
     reference.ts        # ratios glossary, playbooks, digest, roadmap
   lib/
     live.ts             # PSX Lens client (server-side, cached, timestamped)
