@@ -36,6 +36,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# hero scene source (binary) — the scene ships inlined as a data URI in
+# src/app/globals.css (.hero-scene) because the GitHub snapshot-push route
+# is text-only; keep the pristine file local-only
+public/hero-desk.webp
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

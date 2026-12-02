@@ -2,6 +2,22 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
+import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  BookOpen,
+  Check,
+  Lock,
+  LogOut,
+  Newspaper,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  TrendingUp,
+  Wallet,
+  X,
+} from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { recordAuthEvent } from "@/lib/supabase/record";
 import {
@@ -60,13 +76,23 @@ interface LiveData {
   indices: { indexId: string; value: number; change: number | null; timestamp: string | null }[];
 }
 
-const VERDICT_STYLE: Record<string, string> = {
-  Accumulate: "bg-emerald-100 text-emerald-900 border-emerald-300",
-  Trade: "bg-amber-100 text-amber-900 border-amber-300",
-  Monitor: "bg-sky-100 text-sky-900 border-sky-300",
-  Avoid: "bg-orange-100 text-orange-900 border-orange-300",
-  "Strict Avoid": "bg-red-100 text-red-900 border-red-300",
+const VERDICT_DOT: Record<string, string> = {
+  Accumulate: "bg-emerald-600",
+  Trade: "bg-amber-500",
+  Monitor: "bg-sky-600",
+  Avoid: "bg-orange-500",
+  "Strict Avoid": "bg-red-600",
 };
+
+/** Verdict as quiet text with a small status dot — one colour per verdict, no coloured pill. */
+function VerdictPill({ verdict }: { verdict: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-stone-50 px-2 py-0.5 text-xs font-medium text-stone-800">
+      <span className={`h-1.5 w-1.5 rounded-lg ${VERDICT_DOT[verdict] ?? "bg-stone-400"}`} aria-hidden />
+      {verdict}
+    </span>
+  );
+}
 
 const VERDICT_BLURB: Record<string, string> = {
   Accumulate: "Worth building a position in — on pullbacks, with the kill-switch passed.",
@@ -92,7 +118,7 @@ function ScoreRing({ score, verdict }: { score: number; verdict: string }) {
   return (
     <div className="flex items-center gap-4">
       <svg width="88" height="88" viewBox="0 0 88 88" role="img" aria-label={`System score ${score} out of 100`}>
-        <circle cx="44" cy="44" r={r} fill="none" stroke="#e7e5e4" strokeWidth="8" />
+        <circle cx="44" cy="44" r={r} fill="none" stroke="#e7dfd2" strokeWidth="8" />
         <circle
           cx="44"
           cy="44"
@@ -105,16 +131,16 @@ function ScoreRing({ score, verdict }: { score: number; verdict: string }) {
           strokeDashoffset={off}
           transform="rotate(-90 44 44)"
         />
-        <text x="44" y="41" textAnchor="middle" fontSize="20" fontWeight="800" fill="#14201b">
+        <text x="44" y="41" textAnchor="middle" fontSize="20" fontWeight="500" fill="#1f1b16">
           {score}
         </text>
-        <text x="44" y="56" textAnchor="middle" fontSize="10" fill="#78716c">
+        <text x="44" y="56" textAnchor="middle" fontSize="10" fill="#7b7266">
           / 100
         </text>
       </svg>
       <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-stone-500">System score</p>
-        <p className="mt-1 text-sm font-semibold text-stone-800">{VERDICT_BLURB[verdict]}</p>
+        <p className="text-xs font-medium text-stone-500">System score</p>
+        <p className="mt-1 text-sm font-medium text-stone-800">{VERDICT_BLURB[verdict]}</p>
         <p className="mt-1 text-xs leading-relaxed text-stone-500">
           App-derived from the system&apos;s checks (verdict, kill-switch, tape, valuation). Not a figure from the
           lessons, not a live price.
@@ -146,31 +172,97 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-28 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(20,32,27,0.05)] sm:p-7">
+    <section id={id} className="scroll-mt-24 rounded-2xl border border-stone-200/80 bg-stone-50 p-6 sm:p-8">
       {kicker && (
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700">{kicker}</p>
+        <p className="text-xs font-medium text-emerald-700">{kicker}</p>
       )}
-      <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-stone-900">{title}</h2>
+      <h2 className="mt-1 text-2xl font-medium text-stone-900">{title}</h2>
       {sub && <p className="mt-1 max-w-3xl text-sm leading-relaxed text-stone-600">{sub}</p>}
       <div className="mt-5">{children}</div>
     </section>
   );
 }
 
+/** Signature detail — the ticker tape: every ticker's 4-day UIN average with its verdict dot. */
+function TapeStrip() {
+  return (
+    <div className="rounded-2xl border border-stone-200/80 bg-stone-50 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs tabular-nums">
+        <span className="font-medium text-stone-500">Tape · 4-day UIN average to 2 Dec</span>
+        {TICKERS.map((t) => (
+          <span key={t.symbol} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className={`h-1.5 w-1.5 rounded-lg ${VERDICT_DOT[t.verdict] ?? "bg-stone-400"}`} aria-hidden />
+            <span className="font-medium text-stone-800">{t.symbol}</span>
+            <span className="text-stone-500">{UIN[t.symbol].ma4}%</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The hero's product moment — the real analyser card for MEBL, built from the app's own data. */
+function HeroPreview({ onOpen }: { onOpen: (e: React.MouseEvent) => void }) {
+  const t = getTicker("MEBL")!;
+  const uin = UIN["MEBL"];
+  const fails = killSwitchFailed(t);
+  return (
+    <a
+      href="#analyser"
+      onClick={onOpen}
+      className="group block rounded-2xl border border-stone-200/80 bg-stone-50 p-6 shadow-[0_8px_24px_rgba(23,19,16,0.06)] transition-colors hover:border-emerald-700"
+      aria-label="Open the Meezan Bank analyser report"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-lg font-medium">MEBL — Meezan Bank</h3>
+        <VerdictPill verdict={t.verdict} />
+        <span className="rounded-md border border-stone-300 bg-stone-50 px-2 py-0.5 text-xs font-medium text-stone-600">
+          {t.classification}
+        </span>
+      </div>
+      <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start">
+        <ScoreRing score={t.score} verdict={t.verdict} />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm leading-relaxed text-stone-700">{t.thesis}</p>
+          <p className="mt-3 text-sm">
+            Tape — 4-day UIN average: <span className="font-medium">{uin.ma4}%</span> · 2 Dec:{" "}
+            <span className="font-medium">{uin.series[13]}%</span>
+          </p>
+          <div className="mt-2 flex items-center gap-2">
+            <span className="h-1.5 w-24 overflow-hidden rounded-sm bg-stone-200">
+              <span className="block h-full rounded-sm bg-emerald-600" style={{ width: `${uin.ma4}%` }} />
+            </span>
+            <span className="text-xs text-stone-500">
+              Kill-switch: {fails.length === 0 ? "passed" : `${fails.length} rejects`}
+            </span>
+          </div>
+          <p className="mt-3 text-sm text-stone-600">
+            <span className="font-medium text-stone-800">Entry idea:</span> {t.entryIdea}
+          </p>
+        </div>
+      </div>
+      <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-800">
+        Open the full report
+        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+      </p>
+    </a>
+  );
+}
+
 function LiveBanner({ live, liveError }: { live: LiveData | null; liveError: string | null }) {
   const kse = live?.indices.find((i) => i.indexId === "KSE100");
   return (
-    <div className="rounded-3xl bg-emerald-950 p-5 text-white shadow-lg sm:p-6">
+    <div className="rounded-2xl bg-emerald-800 p-5 text-white sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-300">
-            <span className="animate-pulse-dot inline-block h-2 w-2 rounded-full bg-emerald-400" />
+          <p className="flex items-center gap-2 text-xs font-medium text-emerald-300">
+            <span className="inline-block h-2 w-2 rounded-lg bg-emerald-400" />
             Market — delayed, not real-time
           </p>
-          <p className="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl">
+          <p className="mt-2 text-4xl font-medium tabular-nums sm:text-5xl">
             KSE-100 {kse ? fmt(kse.value, 0) : "—"}
             {kse?.change != null && (
-              <span className={`ml-3 align-middle text-lg font-bold ${kse.change >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+              <span className={`ml-3 align-middle text-lg font-medium tabular-nums ${kse.change >= 0 ? "text-emerald-400" : "text-red-400"}`}>
                 {kse.change >= 0 ? "+" : ""}
                 {fmt(kse.change, 0)}
               </span>
@@ -189,7 +281,7 @@ function LiveBanner({ live, liveError }: { live: LiveData | null; liveError: str
         </div>
       </div>
       <p className="mt-4 border-t border-white/10 pt-3 text-xs leading-relaxed text-emerald-100/70">
-        Source: PSX Lens (api.psxlens.com), source data PSX. Prices are <strong className="text-white">delayed</strong>,
+        Source: PSX Lens (api.psxlens.com), source data PSX. Prices are <span className="font-medium text-white">delayed</span>,
         published after the 15:30 PKT close — not real-time ticks. No official public PSX API exists; real-time ticks need a
         pyPSX key (see README). If live data fails, this app falls back to the labelled 2 Dec 2026 snapshot — never invented prices.
       </p>
@@ -320,12 +412,12 @@ function LoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: ()
       onClick={onClose}
     >
       <div
-        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-stone-50 p-6 shadow-[0_8px_24px_rgba(23,19,16,0.12)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl font-extrabold tracking-tight">{title}</h2>
+            <h2 className="text-xl font-medium">{title}</h2>
             <p className="mt-1 text-sm text-stone-600">
               {mode === "signup"
                 ? "Create a free account with your email — no approval needed. Log in to open the analyser, tape, portfolio and paper trading."
@@ -337,14 +429,14 @@ function LoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: ()
           <button
             onClick={onClose}
             aria-label="Close login"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-stone-300 text-lg font-bold hover:border-stone-900"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-stone-300 hover:border-stone-900"
           >
-            ×
+            <X className="h-4 w-4" strokeWidth={1.5} aria-hidden />
           </button>
         </div>
 
         {/* Sign in / Create account toggle */}
-        <div className="mt-5 grid grid-cols-2 gap-1 rounded-full border border-stone-300 bg-stone-100 p-1" role="group" aria-label="Sign in or create an account">
+        <div className="mt-5 grid grid-cols-2 gap-1 rounded-lg border border-stone-300 bg-stone-100 p-1" role="group" aria-label="Sign in or create an account">
           {(["signin", "signup"] as const).map((m) => (
             <button
               key={m}
@@ -355,7 +447,7 @@ function LoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: ()
                 setNotice(null);
               }}
               aria-pressed={mode === m}
-              className={`min-h-10 rounded-full px-4 py-2 text-sm font-bold ${
+              className={`min-h-10 rounded-md px-4 py-2 text-sm font-medium ${
                 mode === m ? "bg-emerald-800 text-white" : "text-stone-600 hover:text-stone-900"
               }`}
             >
@@ -366,7 +458,7 @@ function LoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: ()
 
         <form onSubmit={submitEmail} className="mt-4 space-y-3">
           <div>
-            <label htmlFor="auth-email" className="text-xs font-bold uppercase tracking-wide text-stone-500">
+            <label htmlFor="auth-email" className="text-xs font-medium text-stone-500">
               Email
             </label>
             <input
@@ -376,12 +468,12 @@ function LoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: ()
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
               required
-              className="mt-1 min-h-12 w-full rounded-xl border border-stone-300 px-4 py-3 text-sm outline-none focus:border-emerald-700"
+              className="mt-1 min-h-12 w-full rounded-lg border border-stone-300 px-4 py-3 text-sm outline-none focus:border-emerald-700"
             />
           </div>
           {mode !== "forgot" && (
             <div>
-              <label htmlFor="auth-password" className="text-xs font-bold uppercase tracking-wide text-stone-500">
+              <label htmlFor="auth-password" className="text-xs font-medium text-stone-500">
                 Password
               </label>
               <input
@@ -392,7 +484,7 @@ function LoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: ()
                 autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 required
                 minLength={6}
-                className="mt-1 min-h-12 w-full rounded-xl border border-stone-300 px-4 py-3 text-sm outline-none focus:border-emerald-700"
+                className="mt-1 min-h-12 w-full rounded-lg border border-stone-300 px-4 py-3 text-sm outline-none focus:border-emerald-700"
               />
               {mode === "signup" && <p className="mt-1 text-xs text-stone-500">At least 6 characters.</p>}
             </div>
@@ -410,7 +502,7 @@ function LoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: ()
           <button
             type="submit"
             disabled={busy}
-            className="min-h-12 w-full rounded-full bg-emerald-800 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-900 disabled:opacity-60"
+            className="min-h-12 w-full rounded-lg bg-emerald-800 px-6 py-3 text-sm font-medium text-white hover:bg-emerald-900 disabled:opacity-60"
           >
             {submitLabel}
           </button>
@@ -445,7 +537,7 @@ function LoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: ()
 
         {/* Owner fallback — hidden by default, kept only for the site owner. */}
         <details className="mt-5 rounded-xl border border-stone-200 bg-stone-50 p-3">
-          <summary className="cursor-pointer text-xs font-bold text-stone-500">Owner login</summary>
+          <summary className="cursor-pointer text-xs font-medium text-stone-500">Owner login</summary>
           <form onSubmit={submitOwner} className="mt-3 space-y-2">
             <input
               value={ownerUser}
@@ -472,7 +564,7 @@ function LoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: ()
             <button
               type="submit"
               disabled={ownerBusy}
-              className="min-h-11 w-full rounded-full bg-stone-800 px-4 py-2 text-xs font-bold text-white hover:bg-stone-900 disabled:opacity-60"
+              className="min-h-11 w-full rounded-lg bg-stone-800 px-4 py-2 text-xs font-medium text-white hover:bg-stone-900 disabled:opacity-60"
             >
               {ownerBusy ? "Checking…" : "Log in as owner"}
             </button>
@@ -486,16 +578,16 @@ function LoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: ()
 /** Shown in place of the app sections until the visitor logs in. */
 function LockedApp({ onLogIn }: { onLogIn: () => void }) {
   return (
-    <section id="app-locked" aria-label="App locked" className="scroll-mt-28 rounded-3xl border border-stone-200/80 bg-white p-6 text-center sm:p-10">
-      <p className="text-3xl" aria-hidden="true">🔒</p>
-      <h2 className="mt-3 text-2xl font-extrabold tracking-tight">Log in to open the app.</h2>
+    <section id="app-locked" aria-label="App locked" className="scroll-mt-24 rounded-2xl border border-stone-200/80 bg-stone-50 p-6 text-center sm:p-10">
+      <Lock className="mx-auto h-6 w-6 text-stone-500" strokeWidth={1.5} aria-hidden />
+      <h2 className="mt-3 text-2xl font-medium">Log in to open the app</h2>
       <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-stone-600">
         The analyser, tape tool, digest, portfolio tracker and paper trading are for logged-in users. Anyone can create a
         free account with their email — log in to open them. Everything you saw above stays free to read.
       </p>
       <button
         onClick={onLogIn}
-        className="mt-5 inline-flex min-h-12 items-center rounded-full bg-emerald-800 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-900"
+        className="mt-5 inline-flex min-h-12 items-center rounded-lg bg-emerald-800 px-6 py-3 text-sm font-medium text-white hover:bg-emerald-900"
       >
         Log in / Sign up
       </button>
@@ -532,18 +624,21 @@ function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
   return (
     <div>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search ticker or company — e.g. OGDC, PIBTL, Meezan…"
-          aria-label="Search ticker or company"
-          className="min-h-12 w-full rounded-xl border border-stone-300 bg-stone-50 px-4 py-3 text-base outline-none focus:border-emerald-700 focus:bg-white sm:text-sm"
-        />
+        <div className="relative w-full">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500" strokeWidth={1.5} aria-hidden />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search ticker or company"
+            aria-label="Search ticker or company"
+            className="min-h-12 w-full rounded-lg border border-stone-300 bg-stone-50 py-3 pl-10 pr-4 text-base outline-none focus:border-emerald-700 focus:bg-stone-50 sm:text-sm"
+          />
+        </div>
         <select
           value={selected.symbol}
           onChange={(e) => setSelected(getTicker(e.target.value) ?? TICKERS[0])}
           aria-label="Choose a ticker"
-          className="min-h-12 rounded-xl border border-stone-300 bg-white px-3 py-3 text-sm"
+          className="min-h-12 rounded-lg border border-stone-300 bg-stone-50 px-3 py-3 text-sm"
         >
           {matches.map((t) => (
             <option key={t.symbol} value={t.symbol}>
@@ -558,10 +653,10 @@ function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
             key={f.key}
             onClick={() => setFilter(f.key)}
             aria-pressed={filter === f.key}
-            className={`min-h-10 rounded-full border px-4 py-2 text-xs font-bold ${
+            className={`min-h-10 rounded-lg border px-4 py-2 text-xs font-medium ${
               filter === f.key
                 ? "border-emerald-800 bg-emerald-800 text-white"
-                : "border-stone-300 bg-white text-stone-700 hover:border-emerald-700"
+                : "border-stone-300 bg-stone-50 text-stone-700 hover:border-emerald-700"
             }`}
           >
             {f.label}
@@ -575,32 +670,30 @@ function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="rounded-xl border border-zinc-200 p-4 lg:col-span-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-lg font-bold">
+            <h3 className="text-lg font-medium">
               {selected.symbol} — {selected.name}
             </h3>
-            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${VERDICT_STYLE[selected.verdict]}`}>
-              {selected.verdict}
-            </span>
-            <span className="rounded-full border border-zinc-300 px-2.5 py-0.5 text-xs font-semibold text-zinc-600">
+            <VerdictPill verdict={selected.verdict} />
+            <span className="rounded-md border border-zinc-300 px-2 py-0.5 text-xs font-medium text-zinc-600">
               {selected.classification}
             </span>
-            <span className="rounded-full border border-zinc-300 px-2.5 py-0.5 text-xs font-semibold text-zinc-600">
+            <span className="rounded-md border border-zinc-300 px-2 py-0.5 text-xs font-medium text-zinc-600">
               {selected.sleeve === "core" ? "Core" : "Satellite"} · {selected.sector}
             </span>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-zinc-700">{selected.thesis}</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Valuation</p>
+              <p className="text-xs font-medium text-zinc-500">Valuation</p>
               <p className="text-sm">{selected.valuationMetric}</p>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Entry idea</p>
+              <p className="text-xs font-medium text-zinc-500">Entry idea</p>
               <p className="text-sm">{selected.entryIdea}</p>
             </div>
           </div>
           <div className="mt-3">
-            <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Risks</p>
+            <p className="text-xs font-medium text-zinc-500">Risks</p>
             <ul className="mt-1 list-disc pl-5 text-sm text-zinc-700">
               {selected.risks.map((r) => (
                 <li key={r}>{r}</li>
@@ -614,10 +707,10 @@ function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
             <ScoreRing score={selected.score} verdict={selected.verdict} />
           </div>
           <div className="rounded-xl border border-zinc-200 p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Live quote (delayed)</p>
+            <p className="text-xs font-medium text-zinc-500">Live quote (delayed)</p>
             {live && live.status === "ok" && live.price != null ? (
               <div className="mt-1 text-sm">
-                <p className="text-2xl font-bold">Rs {fmt(live.price)}</p>
+                <p className="text-2xl font-medium tabular-nums">Rs {fmt(live.price)}</p>
                 <p className={live.change != null && live.change >= 0 ? "text-emerald-700" : "text-red-700"}>
                   {live.change != null ? `${live.change >= 0 ? "+" : ""}${fmt(live.change)} (${fmt(live.changePct)}%)` : "—"} · Vol {live.volume?.toLocaleString("en-PK") ?? "—"}
                 </p>
@@ -630,11 +723,11 @@ function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
             )}
           </div>
           <div className="rounded-xl border border-zinc-200 p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Tape — UIN % (14-day series)</p>
+            <p className="text-xs font-medium text-zinc-500">Tape — UIN % (14-day series)</p>
             <p className="mt-1 text-sm">
-              2 Dec: <strong>{uin.series[13]}%</strong> · MA4 (27 Nov–2 Dec): <strong>{uin.ma4}%</strong> · 13 Nov:{" "}
-              <strong>{uin.series[0]}%</strong> · Change:{" "}
-              <strong>{uin.chg >= 0 ? "+" : ""}{uin.chg}pp</strong>
+              2 Dec: <span className="font-medium">{uin.series[13]}%</span> · MA4 (27 Nov–2 Dec): <span className="font-medium">{uin.ma4}%</span> · 13 Nov:{" "}
+              <span className="font-medium">{uin.series[0]}%</span> · Change:{" "}
+              <span className="font-medium">{uin.chg >= 0 ? "+" : ""}{uin.chg}pp</span>
             </p>
             <p className="mt-1 text-xs text-zinc-500">
               NCCPL daily files, 13 Nov–2 Dec 2026. Judge the 3–4 day average, not one day. Not live — published ~5 PM daily.
@@ -642,22 +735,22 @@ function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
           </div>
           {TICKER_LEVELS[selected.symbol] && (
             <div className="rounded-xl border border-zinc-200 p-4">
-              <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">
+              <p className="text-xs font-medium text-zinc-500">
                 Technical levels — AKD, 2 Dec 2026 (close Rs {TICKER_LEVELS[selected.symbol].close})
               </p>
               <p className="mt-1 text-sm">
-                Support: <strong>{TICKER_LEVELS[selected.symbol].s1} / {TICKER_LEVELS[selected.symbol].s2} / {TICKER_LEVELS[selected.symbol].s3}</strong>
+                Support: <span className="font-medium">{TICKER_LEVELS[selected.symbol].s1} / {TICKER_LEVELS[selected.symbol].s2} / {TICKER_LEVELS[selected.symbol].s3}</span>
               </p>
               <p className="text-sm">
-                Pivot: <strong>{TICKER_LEVELS[selected.symbol].pivot}</strong> · Resistance:{" "}
-                <strong>{TICKER_LEVELS[selected.symbol].r1} / {TICKER_LEVELS[selected.symbol].r2} / {TICKER_LEVELS[selected.symbol].r3}</strong>
+                Pivot: <span className="font-medium">{TICKER_LEVELS[selected.symbol].pivot}</span> · Resistance:{" "}
+                <span className="font-medium">{TICKER_LEVELS[selected.symbol].r1} / {TICKER_LEVELS[selected.symbol].r2} / {TICKER_LEVELS[selected.symbol].r3}</span>
               </p>
               <p className="mt-1 text-xs text-zinc-500">AKD Technical Daily 02-12-26, synopsis table. Levels only — not a call.</p>
             </div>
           )}
           {selected.analystNote && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
-              <p className="text-xs font-bold uppercase tracking-wide text-amber-700">Analyst flag — note, not a verdict change</p>
+              <p className="text-xs font-medium text-amber-700">Analyst flag — note, not a verdict change</p>
               <p className="mt-1 text-sm text-amber-900">{selected.analystNote}</p>
             </div>
           )}
@@ -666,16 +759,23 @@ function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
 
       <div className="mt-4 rounded-xl border border-zinc-200 p-4">
         <div className="flex items-center justify-between">
-          <h4 className="font-bold">Kill-switch — 12-minute forensic audit</h4>
-          <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${fails.length === 0 ? "bg-emerald-100 text-emerald-900" : "bg-red-100 text-red-900"}`}>
-            {fails.length === 0 ? "PASSED — no automatic reject" : `${fails.length} AUTOMATIC REJECT${fails.length > 1 ? "S" : ""}`}
+          <h4 className="font-medium">Kill-switch — 12-minute forensic audit</h4>
+          <span className={`rounded-lg px-2.5 py-0.5 text-xs font-medium ${fails.length === 0 ? "bg-emerald-100 text-emerald-900" : "bg-red-100 text-red-900"}`}>
+            {fails.length === 0 ? "Passed — no automatic reject" : `${fails.length} automatic reject${fails.length > 1 ? "s" : ""}`}
           </span>
         </div>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {selected.killSwitch.map((k) => (
             <div key={k.label} className={`rounded-lg border px-3 py-2 text-sm ${k.status === "fail" ? "border-red-300 bg-red-50" : k.status === "watch" ? "border-amber-300 bg-amber-50" : "border-emerald-200 bg-emerald-50"}`}>
-              <p className="font-semibold">
-                {k.status === "fail" ? "✕ " : k.status === "watch" ? "⚠ " : "✓ "}{k.label}
+              <p className="flex items-center gap-1.5 font-medium">
+                {k.status === "fail" ? (
+                  <X className="h-4 w-4 shrink-0 text-red-700" strokeWidth={1.5} aria-hidden />
+                ) : k.status === "watch" ? (
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" strokeWidth={1.5} aria-hidden />
+                ) : (
+                  <Check className="h-4 w-4 shrink-0 text-emerald-700" strokeWidth={1.5} aria-hidden />
+                )}
+                {k.label}
               </p>
               <p className="text-xs text-zinc-600">{k.note}</p>
             </div>
@@ -684,7 +784,7 @@ function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
       </div>
 
       <div className="mt-4">
-        <h4 className="font-bold">6-stage breakdown for this ticker</h4>
+        <h4 className="font-medium">6-stage breakdown for this ticker</h4>
         <div className="mt-2 grid gap-2 md:grid-cols-2">
           {SIX_STAGES.map((s) => (
             <div key={s.stage} className="rounded-xl border border-zinc-200 p-3 text-sm">
@@ -696,14 +796,14 @@ function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
       </div>
 
       <div className="mt-4">
-        <h4 className="font-bold">All 30 tickers</h4>
+        <h4 className="font-medium">All 30 tickers</h4>
         <p className="text-xs text-stone-500">Tap any ticker to open its full report. The list follows your search and filters above.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {matches.map((t) => (
             <button
               key={t.symbol}
               onClick={() => setSelected(t)}
-              className={`min-h-10 rounded-full border px-3 py-2 text-xs font-semibold ${t.symbol === selected.symbol ? "border-emerald-800 bg-emerald-800 text-white" : "border-stone-300 bg-white hover:border-emerald-700"}`}
+              className={`min-h-10 rounded-lg border px-3 py-2 text-xs font-semibold ${t.symbol === selected.symbol ? "border-emerald-800 bg-emerald-800 text-white" : "border-stone-300 bg-stone-50 hover:border-emerald-700"}`}
             >
               {t.symbol} · {t.score}
             </button>
@@ -720,8 +820,11 @@ function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
 function TapeSection() {
   return (
     <div>
-      <div className="rounded-xl border-2 border-red-300 bg-red-50 p-4">
-        <p className="font-bold text-red-900">⚠ High UIN % alone is NOT a buy.</p>
+      <div className="rounded-2xl border border-red-300 bg-red-50 p-4">
+        <p className="flex items-center gap-2 font-medium text-red-900">
+          <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
+          High UIN % alone is not a buy
+        </p>
         <p className="mt-1 text-sm text-red-800">
           On 1 Dec 2026, WAVES settled 98%, PACE 91%, WAVESAPP 92%, UNITY 77%, FNEL 81% — all Avoid / Strict Avoid.
           On 27 Nov, UNITY settled 89.76% — still Strict Avoid. The quadrant needs price direction, which the NCCPL files
@@ -730,7 +833,7 @@ function TapeSection() {
         </p>
       </div>
 
-      <h4 className="mt-5 font-bold">Market totals — 14 trading days, 13 Nov–2 Dec 2026</h4>
+      <h4 className="mt-5 font-medium">Market totals — 14 trading days, 13 Nov–2 Dec 2026</h4>
       <p className="text-xs text-zinc-500">
         Sums of all ~491 symbol rows in each NCCPL UIN file (via BMA Research). 30 Nov totals corrected vs the earlier
         2-day file: 660.9M shares / PKR 43.06B / 59.8% settled by volume — the old 635.1M / 62.2% excluded FLYNG and IMS.
@@ -738,7 +841,7 @@ function TapeSection() {
       <div className="mt-2 overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
-            <tr className="border-b text-left text-xs uppercase tracking-wide text-zinc-500">
+            <tr className="border-b text-left text-xs text-zinc-500">
               <th className="py-2 pr-2">Date</th>
               <th className="py-2 pr-2">Traded</th>
               <th className="py-2 pr-2">Settled (vol)</th>
@@ -762,7 +865,7 @@ function TapeSection() {
         </table>
       </div>
 
-      <h4 className="mt-5 font-bold">Per-stock UIN % — 2 Dec and the 3–4 day moving average</h4>
+      <h4 className="mt-5 font-medium">Per-stock UIN % — 2 Dec and the 3–4 day moving average</h4>
       <p className="text-xs text-zinc-500">
         UIN % (volume) from the NCCPL daily files, 13 Nov–2 Dec 2026. MA4 = mean over 27 Nov, 30 Nov, 1 Dec, 2 Dec;
         MA3 = mean over 30 Nov, 1 Dec, 2 Dec. Highest MA4: ATLH 89.0, WAVESAPP 87.0, ASC 85.5. Lowest MA4: KEL 54.2.
@@ -770,7 +873,7 @@ function TapeSection() {
       <div className="mt-2 overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
-            <tr className="border-b text-left text-xs uppercase tracking-wide text-zinc-500">
+            <tr className="border-b text-left text-xs text-zinc-500">
               <th className="py-2 pr-2">Ticker</th>
               <th className="py-2 pr-2">2 Dec UIN</th>
               <th className="py-2 pr-2">MA4</th>
@@ -788,9 +891,9 @@ function TapeSection() {
                   <td className="py-1.5 pr-2 font-semibold">{t.symbol}</td>
                   <td className="py-1.5 pr-2">{u.series[13]}%</td>
                   <td className="py-1.5 pr-2">
-                    <span className="mr-2 inline-block h-2 w-16 overflow-hidden rounded-full bg-stone-200 align-middle">
+                    <span className="mr-2 inline-block h-1.5 w-16 overflow-hidden rounded-sm bg-stone-200 align-middle">
                       <span
-                        className={`block h-full rounded-full ${u.ma4 >= 65 ? "bg-emerald-600" : "bg-amber-500"}`}
+                        className={`block h-full rounded-sm ${u.ma4 >= 65 ? "bg-emerald-600" : "bg-amber-500"}`}
                         style={{ width: `${u.ma4}%` }}
                       />
                     </span>
@@ -802,7 +905,7 @@ function TapeSection() {
                     {u.chg >= 0 ? "+" : ""}{u.chg}pp
                   </td>
                   <td className="py-1.5">
-                    <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${VERDICT_STYLE[t.verdict]}`}>{t.verdict}</span>
+                    <VerdictPill verdict={t.verdict} />
                   </td>
                 </tr>
               );
@@ -811,7 +914,7 @@ function TapeSection() {
         </table>
       </div>
 
-      <h4 className="mt-5 font-bold">KseAlert — 2 Dec 2026 UIN % (top-30-by-value only)</h4>
+      <h4 className="mt-5 font-medium">KseAlert — 2 Dec 2026 UIN % (top-30-by-value only)</h4>
       <p className="text-xs text-zinc-500">
         KseAlert covers these 9 tickers on 2 Dec 2026 and publishes no market total for that day. EFERT is not one of
         the app&apos;s 30 tickers; it is shown because KseAlert covers it.
@@ -819,7 +922,7 @@ function TapeSection() {
       <div className="mt-2 overflow-x-auto">
         <table className="w-full min-w-[420px] text-sm">
           <thead>
-            <tr className="border-b text-left text-xs uppercase tracking-wide text-zinc-500">
+            <tr className="border-b text-left text-xs text-zinc-500">
               <th className="py-2 pr-2">Ticker</th>
               <th className="py-2 pr-2">KseAlert 2 Dec UIN %</th>
               <th className="py-2">NCCPL 2 Dec UIN % (volume)</th>
@@ -837,7 +940,7 @@ function TapeSection() {
         </table>
       </div>
 
-      <h4 className="mt-5 font-bold">FIPI / LIPI — foreign flows, 13 Nov–2 Dec 2026</h4>
+      <h4 className="mt-5 font-medium">FIPI / LIPI — foreign flows, 13 Nov–2 Dec 2026</h4>
       <p className="text-xs text-zinc-500">
         Daily FIPI net (USD mn) from the BMA Capital daily investor-flow tables (NCCPL data). Positive = net foreign
         buying that day. Cumulative figures: {FIPI_CUMULATIVE.source}.
@@ -845,7 +948,7 @@ function TapeSection() {
       <div className="mt-2 overflow-x-auto">
         <table className="w-full min-w-[420px] text-sm">
           <thead>
-            <tr className="border-b text-left text-xs uppercase tracking-wide text-zinc-500">
+            <tr className="border-b text-left text-xs text-zinc-500">
               <th className="py-2 pr-2">Date</th>
               <th className="py-2">FIPI net (USD mn)</th>
             </tr>
@@ -865,19 +968,19 @@ function TapeSection() {
       <div className="mt-2 rounded-xl border border-zinc-200 p-3 text-sm">
         <p className="font-semibold">Cumulative FIPI — {FIPI_CUMULATIVE.source}</p>
         <p className="mt-1">
-          2 Dec: <strong>{FIPI_CUMULATIVE.day2Dec}</strong> · 1 Dec: <strong>{FIPI_CUMULATIVE.dec1}</strong> · 30 Nov:{" "}
-          <strong>{FIPI_CUMULATIVE.nov30}</strong>
+          2 Dec: <span className="font-medium">{FIPI_CUMULATIVE.day2Dec}</span> · 1 Dec: <span className="font-medium">{FIPI_CUMULATIVE.dec1}</span> · 30 Nov:{" "}
+          <span className="font-medium">{FIPI_CUMULATIVE.nov30}</span>
         </p>
         <p className="mt-1">
-          WTD (30 Nov–2 Dec): <strong>{FIPI_CUMULATIVE.wtd30NovTo2Dec}</strong> · MTD (1–2 Dec):{" "}
-          <strong>{FIPI_CUMULATIVE.mtd1To2Dec}</strong> · FYTD (1 Jul–2 Dec):{" "}
-          <strong>{FIPI_CUMULATIVE.fytd1JulTo2Dec}</strong>
+          WTD (30 Nov–2 Dec): <span className="font-medium">{FIPI_CUMULATIVE.wtd30NovTo2Dec}</span> · MTD (1–2 Dec):{" "}
+          <span className="font-medium">{FIPI_CUMULATIVE.mtd1To2Dec}</span> · FYTD (1 Jul–2 Dec):{" "}
+          <span className="font-medium">{FIPI_CUMULATIVE.fytd1JulTo2Dec}</span>
         </p>
         <p className="mt-1 text-xs text-zinc-600">{FIPI_CUMULATIVE_27NOV.note} Source: {FIPI_CUMULATIVE_27NOV.source} — FIPI CYTD {FIPI_CUMULATIVE_27NOV.cytd}, MTD {FIPI_CUMULATIVE_27NOV.mtdNov}.</p>
       </div>
       <p className="mt-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">{FIPI_DEBT_WARNING}</p>
 
-      <h4 className="mt-5 font-bold">NDM off-market flags</h4>
+      <h4 className="mt-5 font-medium">NDM off-market flags</h4>
       <p className="text-xs text-zinc-500">Negotiated deals, not order-book demand. Information, not a buy signal.</p>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         {NDM_FLAGS.map((f) => (
@@ -889,7 +992,7 @@ function TapeSection() {
         ))}
       </div>
 
-      <h4 className="mt-5 font-bold">What the tape teaches</h4>
+      <h4 className="mt-5 font-medium">What the tape teaches</h4>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-zinc-700">
         {TAPE_NOTES.map((n) => (
           <li key={n.slice(0, 40)}>{n}</li>
@@ -908,19 +1011,19 @@ function DigestSection() {
   return (
     <div className="space-y-4 text-sm leading-relaxed">
       <div>
-        <h4 className="font-bold">Market tape summary</h4>
+        <h4 className="font-medium">Market tape summary</h4>
         <p className="mt-1 text-zinc-700">{DIGEST.marketSummary}</p>
       </div>
       <div>
-        <h4 className="font-bold">KSE-100 technical levels — {KSE100_TECHNICAL.source}</h4>
+        <h4 className="font-medium">KSE-100 technical levels — {KSE100_TECHNICAL.source}</h4>
         <p className="mt-1 text-zinc-700">
-          Close <strong>{KSE100_TECHNICAL.close.toLocaleString("en-PK")}</strong> ({KSE100_TECHNICAL.change >= 0 ? "+" : ""}
-          {KSE100_TECHNICAL.change}, +{KSE100_TECHNICAL.changePct}%) · RSI <strong>{KSE100_TECHNICAL.rsi}</strong> ·{" "}
+          Close <span className="font-medium">{KSE100_TECHNICAL.close.toLocaleString("en-PK")}</span> ({KSE100_TECHNICAL.change >= 0 ? "+" : ""}
+          {KSE100_TECHNICAL.change}, +{KSE100_TECHNICAL.changePct}%) · RSI <span className="font-medium">{KSE100_TECHNICAL.rsi}</span> ·{" "}
           {KSE100_TECHNICAL.detail}
         </p>
         <p className="mt-1 text-zinc-700">
-          Support: <strong>{KSE100_TECHNICAL.support.join(" / ")}</strong> · Resistance:{" "}
-          <strong>{KSE100_TECHNICAL.resistance.join(" / ")}</strong> · Stance: <strong>{KSE100_TECHNICAL.stance}</strong>
+          Support: <span className="font-medium">{KSE100_TECHNICAL.support.join(" / ")}</span> · Resistance:{" "}
+          <span className="font-medium">{KSE100_TECHNICAL.resistance.join(" / ")}</span> · Stance: <span className="font-medium">{KSE100_TECHNICAL.stance}</span>
         </p>
         <p className="mt-1 text-zinc-700">
           Next catalyst: {KSE100_TECHNICAL.catalyst} Policy rate: {KSE100_TECHNICAL.policyRate}
@@ -928,23 +1031,23 @@ function DigestSection() {
         <p className="mt-1 text-xs text-zinc-500">{KSE100_TECHNICAL.priorDay}</p>
       </div>
       <div>
-        <h4 className="font-bold">FIPI / LIPI reading framework</h4>
+        <h4 className="font-medium">FIPI / LIPI reading framework</h4>
         <p className="mt-1 text-zinc-700">{DIGEST.fipiLipi}</p>
         <p className="mt-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">{DIGEST.fipiLipiNote}</p>
       </div>
       <div>
-        <h4 className="font-bold">Tape-signal movers (from the real prints)</h4>
+        <h4 className="font-medium">Tape-signal movers (from the real prints)</h4>
         <ul className="mt-1 list-disc space-y-1 pl-5 text-zinc-700">
           {DIGEST.movers.map((m) => (
-            <li key={m.symbol}><strong>{m.symbol}:</strong> {m.text}</li>
+            <li key={m.symbol}><span className="font-medium">{m.symbol}:</span> {m.text}</li>
           ))}
         </ul>
       </div>
       <div>
-        <h4 className="font-bold">Corporate-action watch items</h4>
+        <h4 className="font-medium">Corporate-action watch items</h4>
         <ul className="mt-1 list-disc space-y-1 pl-5 text-zinc-700">
           {DIGEST.watchItems.map((w) => (
-            <li key={w.symbol}><strong>{w.symbol}:</strong> {w.text}</li>
+            <li key={w.symbol}><span className="font-medium">{w.symbol}:</span> {w.text}</li>
           ))}
         </ul>
       </div>
@@ -1071,7 +1174,7 @@ function PortfolioSection({
   return (
     <div className="space-y-4 text-sm">
       <div className="rounded-xl border border-zinc-200 p-4">
-        <p className="font-bold">
+        <p className="font-medium">
           Add a holding {supabaseUserId ? "(saved to your account)" : "(in-session only — log in with your email to save it)"}
         </p>
         {saveNote && <p className="mt-1 text-xs font-semibold text-emerald-800">{saveNote}</p>}
@@ -1091,8 +1194,9 @@ function PortfolioSection({
           <button onClick={addHolding} className="rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white">Add</button>
         </div>
         {borrowed && (
-          <p className="mt-2 rounded-lg bg-red-50 border border-red-300 px-3 py-2 text-xs font-semibold text-red-800">
-            ⛔ Zero-leverage guardrail: this system is 100% cash, no MTS / MFS / futures. A borrowed-money holding is blocked and will not be added.
+          <p className="mt-2 flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-800">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
+            <span>Zero-leverage guardrail: this system is 100% cash, no MTS / MFS / futures. A borrowed-money holding is blocked and will not be added.</span>
           </p>
         )}
       </div>
@@ -1102,19 +1206,19 @@ function PortfolioSection({
       ) : (
         <>
           <div className="rounded-xl border border-zinc-200 p-4">
-            <p className="font-bold">Core / satellite band</p>
+            <p className="font-medium">Core / satellite band</p>
             <p className="mt-1">
-              Total value: <strong>Rs {fmt(total, 0)}</strong> · Core: <strong>{fmt(corePct, 1)}%</strong> · Satellite: <strong>{fmt(100 - corePct, 1)}%</strong>
+              Total value: <span className="font-medium">Rs {fmt(total, 0)}</span> · Core: <span className="font-medium">{fmt(corePct, 1)}%</span> · Satellite: <span className="font-medium">{fmt(100 - corePct, 1)}%</span>
             </p>
             <p className={`mt-1 text-xs font-semibold ${corePct >= 60 && corePct <= 70 ? "text-emerald-700" : "text-amber-700"}`}>
               Target: core 60–70% / satellite 30–40%.{" "}
-              {corePct >= 60 && corePct <= 70 ? "✓ Within band." : "⚠ Outside band — rebalance toward the target."}
+              {corePct >= 60 && corePct <= 70 ? "Within band." : "Outside band — rebalance toward the target."}
             </p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[520px] text-sm">
               <thead>
-                <tr className="border-b text-left text-xs uppercase tracking-wide text-zinc-500">
+                <tr className="border-b text-left text-xs text-zinc-500">
                   <th className="py-2 pr-2">Holding</th>
                   <th className="py-2 pr-2">Value</th>
                   <th className="py-2 pr-2">Sleeve</th>
@@ -1134,8 +1238,8 @@ function PortfolioSection({
                         {exitOk === null
                           ? "Not checked — enter ADTV to test the ≤20% of ADTV rule."
                           : exitOk
-                            ? "✓ Position ≤ 20% of ADTV — exitable in one session."
-                            : "✕ Position > 20% of ADTV — cannot exit in one session. Reduce size."}
+                            ? "Position ≤ 20% of ADTV — exitable in one session."
+                            : "Position > 20% of ADTV — cannot exit in one session. Reduce size."}
                       </td>
                     </tr>
                   );
@@ -1148,7 +1252,7 @@ function PortfolioSection({
       )}
 
       <div className="rounded-xl border border-zinc-200 p-4">
-        <p className="font-bold">Dividend reinvestment log — 100% reinvestment rule</p>
+        <p className="font-medium">Dividend reinvestment log — 100% reinvestment rule</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <select value={divSymbol} onChange={(e) => setDivSymbol(e.target.value)} className="rounded-lg border border-zinc-300 px-2 py-2">
             {TICKERS.map((t) => (
@@ -1176,7 +1280,7 @@ function PortfolioSection({
           <ul className="mt-2 space-y-1">
             {divLog.map((d) => (
               <li key={d.id} className="text-xs">
-                {d.symbol}: Rs {fmt(d.amount, 0)} — {d.reinvested ? "✓ reinvested 100%" : "⚠ NOT reinvested — breaks the compounding rule"}
+                {d.symbol}: Rs {fmt(d.amount, 0)} — {d.reinvested ? "reinvested 100%" : "Not reinvested — breaks the compounding rule"}
               </li>
             ))}
           </ul>
@@ -1261,8 +1365,8 @@ function PaperTradingSection({ liveMap, liveReady }: { liveMap: Map<string, Live
 
   return (
     <div className="space-y-4 text-sm">
-      <div className="rounded-xl border-2 border-amber-400 bg-amber-50 p-4">
-        <p className="font-bold text-amber-900">SIMULATION ONLY — paper trading. No real money, no broker connection, no live orders.</p>
+      <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
+        <p className="font-medium text-amber-900">Paper trading — simulation only. No real money, no broker connection, no live orders.</p>
         <p className="mt-1 text-xs text-amber-800">
           Rule engine: paper buy only on Quadrant-1 tape (price up + UIN MA4 ≥ 65%, 27 Nov–2 Dec 2026) + passed kill-switch + valuation gate.
           Sells on Quadrant-2/3. Everything else is rejected with its reason shown. Price direction comes from the delayed live
@@ -1271,9 +1375,9 @@ function PaperTradingSection({ liveMap, liveReady }: { liveMap: Map<string, Live
       </div>
 
       <div className="flex flex-wrap items-center gap-4 rounded-xl border border-zinc-200 p-4">
-        <p>Virtual cash: <strong>Rs {fmt(cash, 0)}</strong></p>
-        <p>Portfolio value: <strong>Rs {fmt(portfolioValue, 0)}</strong></p>
-        <p>P&L vs PKR 1M start: <strong className={portfolioValue >= 1_000_000 ? "text-emerald-700" : "text-red-700"}>Rs {fmt(portfolioValue - 1_000_000, 0)}</strong></p>
+        <p>Virtual cash: <span className="font-medium">Rs {fmt(cash, 0)}</span></p>
+        <p>Portfolio value: <span className="font-medium">Rs {fmt(portfolioValue, 0)}</span></p>
+        <p>P&L vs PKR 1M start: <span className={portfolioValue >= 1_000_000 ? "text-emerald-700" : "text-red-700"}>Rs {fmt(portfolioValue - 1_000_000, 0)}</span></p>
         <label className="flex items-center gap-2 text-xs">
           Amount per paper trade (Rs)
           <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" className="w-28 rounded-lg border border-zinc-300 px-2 py-1.5" />
@@ -1283,14 +1387,14 @@ function PaperTradingSection({ liveMap, liveReady }: { liveMap: Map<string, Live
 
       {positions.length > 0 && (
         <div className="rounded-xl border border-zinc-200 p-4">
-          <p className="font-bold">Paper positions</p>
+          <p className="font-medium">Paper positions</p>
           <ul className="mt-2 space-y-1">
             {positions.map((p) => {
               const live = liveMap.get(p.symbol);
               const price = live?.price ?? p.buyPrice;
               return (
                 <li key={p.symbol} className="flex flex-wrap items-center gap-3">
-                  <span><strong>{p.symbol}</strong> · {p.shares} @ Rs {fmt(p.buyPrice)} → now Rs {fmt(price)}</span>
+                  <span><span className="font-medium">{p.symbol}</span> · {p.shares} @ Rs {fmt(p.buyPrice)} → now Rs {fmt(price)}</span>
                   <button onClick={() => sell(p)} className="rounded-lg bg-emerald-800 px-3 py-1 text-xs font-semibold text-white">Paper sell</button>
                 </li>
               );
@@ -1300,7 +1404,7 @@ function PaperTradingSection({ liveMap, liveReady }: { liveMap: Map<string, Live
       )}
 
       <div>
-        <p className="font-bold">Signal scanner — all 30 names {liveReady ? "(live price direction available)" : "(live quotes unavailable — buys blocked until they load)"}</p>
+        <p className="font-medium">Signal scanner — all 30 names {liveReady ? "(live price direction available)" : "(live quotes unavailable — buys blocked until they load)"}</p>
         <div className="mt-2 grid gap-2 md:grid-cols-2">
           {scan.map(({ t, uin, uinLatestDay, decision, ok }) => {
             const live = liveMap.get(t.symbol);
@@ -1309,7 +1413,7 @@ function PaperTradingSection({ liveMap, liveReady }: { liveMap: Map<string, Live
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-semibold">{t.symbol} · {t.verdict} · Score {t.score}</p>
                   {ok && live?.price != null && (
-                    <button onClick={() => buy(t.symbol, live.price!)} className="rounded-lg bg-emerald-700 px-3 py-1 text-xs font-bold text-white">Paper buy</button>
+                    <button onClick={() => buy(t.symbol, live.price!)} className="rounded-lg bg-emerald-700 px-3 py-1 text-xs font-medium text-white">Paper buy</button>
                   )}
                 </div>
                 <p className="mt-1 text-xs text-zinc-600">
@@ -1324,7 +1428,7 @@ function PaperTradingSection({ liveMap, liveReady }: { liveMap: Map<string, Live
 
       {log.length > 0 && (
         <div className="rounded-xl border border-zinc-200 p-4">
-          <p className="font-bold">Paper trade log</p>
+          <p className="font-medium">Paper trade log</p>
           <ul className="mt-2 space-y-1 text-xs">
             {log.map((l, i) => (
               <li key={i}>{l}</li>
@@ -1340,7 +1444,7 @@ function PlaybooksSection() {
   return (
     <div className="space-y-6 text-sm">
       <div>
-        <h4 className="font-bold">Valuation — right tool for the sector</h4>
+        <h4 className="font-medium">Valuation — right tool for the sector</h4>
         <div className="mt-2 grid gap-2 md:grid-cols-2">
           {VALUATION_PLAYBOOK.map((v) => (
             <div key={v.sector} className="rounded-xl border border-zinc-200 p-3">
@@ -1352,20 +1456,20 @@ function PlaybooksSection() {
         <p className="mt-2 text-xs text-zinc-500">Rules: use at least 2 ratios; compare same sector and 5-year history; cheap can be a value trap — ask why it is cheap; fair value is a range, not an exact number.</p>
       </div>
       <div>
-        <h4 className="font-bold">Corporate actions playbook</h4>
+        <h4 className="font-medium">Corporate actions playbook</h4>
         <div className="mt-2 grid gap-2 md:grid-cols-2">
           {CORPORATE_ACTIONS.map((c) => (
             <div key={c.title} className="rounded-xl border border-zinc-200 p-3">
               <p className="font-semibold">{c.title}</p>
               <p className="mt-1 text-xs text-zinc-700">{c.mechanism}</p>
-              <p className="mt-1 text-xs"><strong>Protocol:</strong> {c.protocol}</p>
-              <p className="mt-1 text-xs text-red-700"><strong>Trap:</strong> {c.trap}</p>
+              <p className="mt-1 text-xs"><span className="font-medium">Protocol:</span> {c.protocol}</p>
+              <p className="mt-1 text-xs text-red-700"><span className="font-medium">Trap:</span> {c.trap}</p>
             </div>
           ))}
         </div>
       </div>
       <div>
-        <h4 className="font-bold">{ADVANCES_CHECK.title}</h4>
+        <h4 className="font-medium">{ADVANCES_CHECK.title}</h4>
         <p className="mt-1 text-xs text-zinc-500">Source: {ADVANCES_CHECK.source}. A new lens from the audio lessons — it does not exist in the written 12-phase system yet.</p>
         <p className="mt-2 text-zinc-700">{ADVANCES_CHECK.mechanism}</p>
         <p className="mt-2 font-semibold">Checks</p>
@@ -1383,20 +1487,20 @@ function PlaybooksSection() {
         <p className="mt-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">{ADVANCES_CHECK.flag}</p>
       </div>
       <div>
-        <h4 className="font-bold">Shariah screen (KMI-30) — as a quality filter</h4>
+        <h4 className="font-medium">Shariah screen (KMI-30) — as a quality filter</h4>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-zinc-700">
           {SHARIAH_SCREEN.map((s) => (
-            <li key={s.rule}>{s.rule}: <strong>{s.limit}</strong></li>
+            <li key={s.rule}>{s.rule}: <span className="font-medium">{s.limit}</span></li>
           ))}
         </ul>
         <p className="mt-1 text-xs text-zinc-500">Passing the screen is not a guarantee of returns. The screen is a feature, not a fatwa.</p>
       </div>
       <div>
-        <h4 className="font-bold">Ratios glossary — 13 ratios</h4>
+        <h4 className="font-medium">Ratios glossary — 13 ratios</h4>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[640px] text-xs">
             <thead>
-              <tr className="border-b text-left uppercase tracking-wide text-zinc-500">
+              <tr className="border-b text-left text-zinc-500">
                 <th className="py-2 pr-2">Ratio</th>
                 <th className="py-2 pr-2">Formula</th>
                 <th className="py-2 pr-2">Healthy</th>
@@ -1483,22 +1587,22 @@ function ProfileSection({
         <>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl border border-zinc-200 p-4">
-              <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Email</p>
+              <p className="text-xs font-medium text-zinc-500">Email</p>
               <p className="mt-1 font-semibold break-all">{profile?.email ?? user.email ?? "—"}</p>
-              <p className="mt-3 text-xs font-bold uppercase tracking-wide text-zinc-500">Name</p>
+              <p className="mt-3 text-xs font-medium text-zinc-500">Name</p>
               <p className="mt-1 font-semibold">{profile?.full_name ?? user.user_metadata?.full_name ?? "—"}</p>
             </div>
             <div className="rounded-xl border border-zinc-200 p-4">
-              <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Member since</p>
+              <p className="text-xs font-medium text-zinc-500">Member since</p>
               <p className="mt-1 font-semibold">{fmtDate(profile?.created_at ?? user.created_at)}</p>
-              <p className="mt-3 text-xs font-bold uppercase tracking-wide text-zinc-500">Last sign-in</p>
+              <p className="mt-3 text-xs font-medium text-zinc-500">Last sign-in</p>
               <p className="mt-1 font-semibold">{fmtDate(profile?.last_sign_in_at)}</p>
-              <p className="mt-3 text-xs font-bold uppercase tracking-wide text-zinc-500">Total sign-ins</p>
+              <p className="mt-3 text-xs font-medium text-zinc-500">Total sign-ins</p>
               <p className="mt-1 font-semibold">{profile?.sign_in_count ?? 0}</p>
             </div>
           </div>
           <div className="rounded-xl border border-zinc-200 p-4">
-            <p className="font-bold">Recent sign-ins</p>
+            <p className="font-medium">Recent sign-ins</p>
             {events.length === 0 ? (
               <p className="mt-1 text-xs text-zinc-500">No sign-in history recorded yet.</p>
             ) : (
@@ -1520,7 +1624,7 @@ function ProfileSection({
       )}
       {user && (
         <form onSubmit={changePassword} className="rounded-xl border border-zinc-200 p-4">
-          <p className="font-bold">Change password</p>
+          <p className="font-medium">Change password</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <input
               type="password"
@@ -1744,14 +1848,14 @@ export default function Home() {
   );
 
   return (
-    <div className="min-h-full bg-[#f8f7f4] text-stone-900">
-      <header className="sticky top-0 z-20 border-b border-stone-200/80 bg-white/90 backdrop-blur">
+    <div className="min-h-full bg-stone-100 text-stone-900">
+      <header className="sticky top-0 z-20 border-b border-stone-200/80 bg-stone-50/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-7xl flex-nowrap items-center gap-2 px-4 sm:gap-3">
-          <a href="#top" className="flex shrink-0 items-center gap-2 text-base font-extrabold tracking-tight sm:text-lg">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-800 text-sm font-extrabold text-white">P</span>
+          <a href="#top" className="flex shrink-0 items-center gap-2 text-base font-semibold sm:text-lg">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-800 text-sm font-semibold text-white">P</span>
             <span className="hidden whitespace-nowrap min-[420px]:inline">PSX Copilot</span>
           </a>
-          <nav className="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-x-1 overflow-x-auto text-[13px] font-medium whitespace-nowrap text-stone-600 sm:gap-x-2 sm:text-sm" aria-label="Sections">
+          <nav className="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-x-1 overflow-x-auto text-sm font-medium whitespace-nowrap text-stone-600 sm:gap-x-2 sm:text-sm" aria-label="Sections">
             <a href="#what-you-get" className="shrink-0 rounded px-1.5 py-1 hover:text-emerald-800">What you get</a>
             <a href="#analyser" onClick={(e) => handleGatedClick(e, "analyser")} className="shrink-0 rounded px-1.5 py-1 hover:text-emerald-800">Analyser</a>
             <a href="#tape" onClick={(e) => handleGatedClick(e, "tape")} className="shrink-0 rounded px-1.5 py-1 hover:text-emerald-800">Tape</a>
@@ -1777,104 +1881,123 @@ export default function Home() {
               <a
                 href="#analyser"
                 onClick={(e) => handleGatedClick(e, "analyser")}
-                className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full bg-emerald-800 px-3 text-xs font-bold text-white hover:bg-emerald-900 sm:h-10 sm:px-4 sm:text-sm"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-800 px-3 text-xs font-medium text-white hover:bg-emerald-900 sm:h-10 sm:px-4 sm:text-sm"
               >
-                Open analyser →
+                Open analyser
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
               </a>
               <button
                 onClick={logOut}
-                className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-stone-300 px-3 text-xs font-bold text-stone-700 hover:border-stone-900 sm:h-10 sm:px-4 sm:text-sm"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-stone-300 px-3 text-xs font-medium text-stone-700 hover:border-stone-900 sm:h-10 sm:px-4 sm:text-sm"
               >
+                <LogOut className="h-4 w-4" strokeWidth={1.5} aria-hidden />
                 Log out
               </button>
             </span>
           ) : (
-            <button
-              onClick={() => setLoginOpen(true)}
-              className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full bg-emerald-800 px-3 text-xs font-bold text-white hover:bg-emerald-900 sm:h-10 sm:px-4 sm:text-sm"
-            >
-              Log in
-            </button>
+            <span className="flex shrink-0 items-center gap-2">
+              <button
+                onClick={() => setLoginOpen(true)}
+                className="shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium text-stone-600 hover:text-emerald-800"
+              >
+                Log in
+              </button>
+              <a
+                href="#analyser"
+                onClick={(e) => handleGatedClick(e, "analyser")}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-800 px-3 text-xs font-medium text-white hover:bg-emerald-900 sm:h-10 sm:px-4 sm:text-sm"
+              >
+                Analyse a ticker
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+              </a>
+            </span>
           )}
         </div>
       </header>
 
       <main id="top" className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:py-10">
-        {/* Hero — the startup front door: one promise, one action, proof points. */}
-        <div className="animate-fade-up">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">
-            Built on a 12-phase PSX system · Research, not advice
-          </p>
-          <h1 className="mt-3 max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
-            An analyst in your pocket for the <span className="text-emerald-800">PSX</span>.
-          </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-stone-600 sm:text-lg">
-            Type any ticker and get the full research verdict — forensics, valuation, tape, corporate actions — in plain
-            language, with a score and the exact reasons. No tips, no rumours, no guesswork.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <a
-              href="#analyser"
-              onClick={(e) => handleGatedClick(e, "analyser")}
-              className="inline-flex min-h-12 items-center rounded-full bg-emerald-800 px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-900"
-            >
-              Analyse a ticker →
-            </a>
-            {!authed && (
-              <button
-                onClick={() => setLoginOpen(true)}
-                className="inline-flex min-h-12 items-center rounded-full border-2 border-emerald-800 bg-white px-6 py-3 text-sm font-bold text-emerald-900 hover:bg-emerald-50"
+        {/* Hero — the analyst's desk: scene on the right, headline on the calm paper at left. */}
+        <section aria-label="Introduction" className="animate-fade-up relative overflow-hidden rounded-2xl">
+          <div
+            className="hero-scene absolute inset-0"
+            role="img"
+            aria-label="An analyst's desk: an open ledger of handwritten figures, a fountain pen and printed stock tables in warm morning light"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#f7f4ee] via-[#f7f4ee]/85 to-[#f7f4ee]/10" aria-hidden />
+          <div className="relative px-6 py-16 sm:px-10 sm:py-20 lg:py-24">
+            <p className="text-xs font-medium text-emerald-700">A 12-phase system · Research, not advice</p>
+            <h1 className="mt-3 max-w-2xl font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] text-stone-900 sm:text-6xl lg:text-7xl">
+              An analyst in your pocket for the <span className="text-emerald-800">PSX</span>
+            </h1>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-stone-600 sm:text-lg">
+              Type any ticker and get the full research verdict — forensics, valuation, tape, corporate actions — in plain
+              language, with a score and the exact reasons. No tips, no rumours, no guesswork.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a
+                href="#analyser"
+                onClick={(e) => handleGatedClick(e, "analyser")}
+                className="inline-flex min-h-12 items-center gap-1.5 rounded-lg bg-emerald-800 px-6 py-3 text-sm font-medium text-white hover:bg-emerald-900"
               >
-                Log in
-              </button>
-            )}
-            <a
-              href="#paper"
-              onClick={(e) => handleGatedClick(e, "paper")}
-              className="inline-flex min-h-12 items-center rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-bold text-stone-800 hover:border-emerald-700"
-            >
-              Try paper trading — PKR 1M virtual
-            </a>
+                Analyse a ticker
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+              </a>
+              <a
+                href="#paper"
+                onClick={(e) => handleGatedClick(e, "paper")}
+                className="inline-flex min-h-12 items-center rounded-lg border border-stone-300 bg-stone-50 px-6 py-3 text-sm font-medium text-stone-800 hover:border-emerald-700"
+              >
+                Paper trading — PKR 1M virtual
+              </a>
+            </div>
+            <dl className="mt-10 flex flex-wrap gap-x-8 gap-y-4">
+              {[
+                ["30", "tickers researched"],
+                ["6", "kill-switch checks per ticker"],
+                ["14 days", "of real NCCPL tape data"],
+                ["PKR 1M", "virtual paper-trading cash"],
+              ].map(([big, small]) => (
+                <div key={small}>
+                  <dt className="text-3xl font-medium tabular-nums text-stone-900">{big}</dt>
+                  <dd className="mt-0.5 text-xs text-stone-500">{small}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-          <dl className="mt-8 grid grid-cols-2 items-stretch gap-3 sm:grid-cols-4">
-            {[
-              ["30", "tickers researched"],
-              ["6", "kill-switch checks per ticker"],
-              ["14 days", "of real NCCPL tape data"],
-              ["PKR 1M", "virtual paper-trading cash"],
-            ].map(([big, small]) => (
-              <div key={small} className="rounded-2xl border border-stone-200/80 bg-white p-4">
-                <dt className="text-2xl font-extrabold tracking-tight text-emerald-900">{big}</dt>
-                <dd className="mt-0.5 text-xs leading-snug text-stone-500">{small}</dd>
-              </div>
-            ))}
-          </dl>
+        </section>
+
+        {/* The analyser, previewed — the real MEBL report, rising from the hero's bottom edge. */}
+        <div className="relative z-10 mx-4 -mt-10 sm:mx-8">
+          <HeroPreview onOpen={(e) => handleGatedClick(e, "analyser")} />
         </div>
+
+        <TapeStrip />
 
         <LiveBanner live={live} liveError={liveError} />
 
         {/* What you get — the offer, in plain language. No pricing, product first. */}
-        <section id="what-you-get" aria-label="What you get" className="animate-fade-up scroll-mt-28">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">What you get</p>
-          <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Everything you need to research a PSX stock — in one place.
+        <section id="what-you-get" aria-label="What you get" className="scroll-mt-24">
+          <p className="text-xs font-medium text-emerald-700">What you get</p>
+          <h2 className="mt-1 text-2xl font-medium sm:text-3xl">
+            One place to research any PSX stock
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-stone-600">
             No tips, no Telegram rumours, no ten tabs open. You get a system, applied to every ticker, with the reasons
             shown — so you can decide for yourself.
           </p>
-          <div className="mt-5 grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              ["30-ticker analyser", "Pick any of 30 researched stocks — 15 blue chips and 15 penny names. You get a verdict (Accumulate, Trade, Monitor, Avoid), a 0–100 score, the thesis in plain words, the risks, and the entry idea."],
-              ["Kill-switch audit", "A 12-minute forensic check on every ticker — auditor opinion, debt, cash flow, earnings quality, free float, market-cap maths. If it fails, the app says so plainly and blocks the trade."],
-              ["Real NCCPL tape tool", "Real settlement data from NCCPL for 13 Nov–2 Dec 2026 (14 trading days) — who actually took delivery, and who was just day-trading — with the 3–4 day moving average and the warning that high settlement alone is never a buy."],
-              ["Daily digest", "A short daily briefing: what the market did, what the tape says, and which corporate actions need your attention — with the exact protocol for each one."],
-              ["Portfolio tracker", "Add your holdings and see your core 60–70% / satellite 30–40% balance, whether each position can exit in one session, and a dividend log that keeps you reinvesting 100%. No margin — the guardrail blocks it."],
-              ["Paper trading — PKR 1M virtual", "Practise the exact same rules with PKR 1,000,000 of virtual cash. The scanner only buys on Quadrant-1 tape plus a passed kill-switch — and tells you why it blocked everything else. No real money, no broker connection."],
-              ["Playbooks & ratios glossary", "The valuation playbook by sector, the corporate-actions playbook (rights, buybacks, bonus, splits, IPOs, dividends), the customer-advances (float) check, the Shariah screen, and 13 ratios explained in plain language."],
-            ].map(([title, body]) => (
-              <div key={title} className="rounded-2xl border border-stone-200/80 bg-white p-5">
-                <p className="font-bold">{title}</p>
+              { icon: Search, title: "30-ticker analyser", body: "Pick any of 30 researched stocks — 15 blue chips and 15 penny names. You get a verdict (Accumulate, Trade, Monitor, Avoid), a 0–100 score, the thesis in plain words, the risks, and the entry idea.", wide: true },
+              { icon: ShieldCheck, title: "Kill-switch audit", body: "A 12-minute forensic check on every ticker — auditor opinion, debt, cash flow, earnings quality, free float, market-cap maths. If it fails, the app says so plainly and blocks the trade." },
+              { icon: Activity, title: "Real NCCPL tape tool", body: "Real settlement data from NCCPL for 13 Nov–2 Dec 2026 (14 trading days) — who actually took delivery, and who was just day-trading — with the 3–4 day moving average and the warning that high settlement alone is never a buy." },
+              { icon: Newspaper, title: "Daily digest", body: "A short daily briefing: what the market did, what the tape says, and which corporate actions need your attention — with the exact protocol for each one." },
+              { icon: Wallet, title: "Portfolio tracker", body: "Add your holdings and see your core 60–70% / satellite 30–40% balance, whether each position can exit in one session, and a dividend log that keeps you reinvesting 100%. No margin — the guardrail blocks it." },
+              { icon: TrendingUp, title: "Paper trading — PKR 1M virtual", body: "Practise the exact same rules with PKR 1,000,000 of virtual cash. The scanner only buys on Quadrant-1 tape plus a passed kill-switch — and tells you why it blocked everything else. No real money, no broker connection." },
+              { icon: BookOpen, title: "Playbooks & ratios glossary", body: "The valuation playbook by sector, the corporate-actions playbook (rights, buybacks, bonus, splits, IPOs, dividends), the customer-advances (float) check, the Shariah screen, and 13 ratios explained in plain language." },
+            ].map(({ icon: Icon, title, body, wide }) => (
+              <div key={title} className={`rounded-2xl border border-stone-200/80 bg-stone-50 p-6 ${wide ? "sm:col-span-2" : ""}`}>
+                <Icon className="h-4 w-4 text-stone-500" strokeWidth={1.5} aria-hidden />
+                <p className="mt-3 font-medium">{title}</p>
                 <p className="mt-1 text-sm leading-relaxed text-stone-600">{body}</p>
               </div>
             ))}
@@ -1882,24 +2005,24 @@ export default function Home() {
         </section>
 
         {/* How it works — 3 steps, plain language. */}
-        <div className="grid items-stretch gap-3 sm:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-3">
           {[
-            ["1 · Search", "Pick a ticker", "Search OGDC, PIBTL or any of the 30 researched names — blue chips and the penny vault."],
-            ["2 · Read the verdict", "Score, verdict, reasons", "A 0–100 app-derived score, the kill-switch audit, and what would have to change for the verdict to change."],
-            ["3 · Check the tape", "Then practise, free", "See real NCCPL settlement before you act — then test the same rules with PKR 1M of paper money."],
-          ].map(([step, title, body]) => (
-            <div key={step} className="rounded-2xl border border-stone-200/80 bg-white p-5">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700">{step}</p>
-              <p className="mt-2 font-bold">{title}</p>
+            ["1", "Pick a ticker", "Search OGDC, PIBTL or any of the 30 researched names — blue chips and the penny vault."],
+            ["2", "Read the verdict", "A 0–100 app-derived score, the kill-switch audit, and what would have to change for the verdict to change."],
+            ["3", "Check the tape", "See real NCCPL settlement before you act — then test the same rules with PKR 1M of paper money."],
+          ].map(([n, title, body]) => (
+            <div key={n} className="border-t-2 border-stone-900/80 pt-4">
+              <p className="font-display text-3xl text-emerald-800">{n}</p>
+              <p className="mt-2 font-medium">{title}</p>
               <p className="mt-1 text-sm leading-relaxed text-stone-600">{body}</p>
             </div>
           ))}
         </div>
 
         {/* Who it is for — new PSX investors who need a system, not tips. */}
-        <section aria-label="Who it is for" className="rounded-3xl border border-stone-200/80 bg-white p-5 sm:p-7">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">Who it is for</p>
-          <h2 className="mt-1 text-2xl font-extrabold tracking-tight">Built for new PSX investors who want a system — not tips.</h2>
+        <section aria-label="Who it is for" className="rounded-2xl border border-stone-200/80 bg-stone-50 p-6 sm:p-8">
+          <p className="text-xs font-medium text-emerald-700">Who it is for</p>
+          <h2 className="mt-1 text-2xl font-medium">Built for new PSX investors who want a system — not tips</h2>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-stone-600">
             If you are starting out on the Pakistan Stock Exchange and you are tired of WhatsApp rumours, “hot tips” and
             charts you do not understand, this is for you. PSX Copilot gives you the same checklist a serious analyst runs —
@@ -1913,9 +2036,9 @@ export default function Home() {
         </section>
 
         {/* FAQ — short, honest answers. */}
-        <section id="faq" aria-label="Frequently asked questions" className="scroll-mt-28 rounded-3xl border border-stone-200/80 bg-white p-5 sm:p-7">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">Questions</p>
-          <h2 className="mt-1 text-2xl font-extrabold tracking-tight">Before you ask</h2>
+        <section id="faq" aria-label="Frequently asked questions" className="scroll-mt-24 rounded-2xl border border-stone-200/80 bg-stone-50 p-6 sm:p-8">
+          <p className="text-xs font-medium text-emerald-700">Questions</p>
+          <h2 className="mt-1 text-2xl font-medium">Before you ask</h2>
           <div className="mt-4 space-y-4">
             {[
               ["Is this investment advice?", "No. PSX Copilot is research, not advice. It is a research and education tool built on a learned 12-phase system. It is not a licensed investment adviser, not a recommendation to buy or sell, and no returns are guaranteed. You make your own decision."],
@@ -1925,7 +2048,7 @@ export default function Home() {
               ["Why do some good-looking stocks say Avoid?", "Because the kill-switch comes first. A stock can have a great story and still fail on debt, cash flow, governance or free float — WAVES settled 98% on 1 Dec and is still Avoid. The system would rather miss a trade than hold a trap."],
             ].map(([q, a]) => (
               <div key={q} className="border-b border-stone-100 pb-4 last:border-0 last:pb-0">
-                <p className="font-bold">{q}</p>
+                <p className="font-medium">{q}</p>
                 <p className="mt-1 text-sm leading-relaxed text-stone-600">{a}</p>
               </div>
             ))}
@@ -1933,17 +2056,18 @@ export default function Home() {
         </section>
 
         {/* Final call to action — back to the analyser. */}
-        <section aria-label="Start analysing" className="rounded-3xl bg-emerald-950 p-6 text-center text-white sm:p-10">
-          <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Stop guessing. Start with one ticker.</h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-emerald-100/80">
+        <section aria-label="Start analysing" className="rounded-2xl border border-stone-200/80 bg-stone-50 p-6 text-center sm:p-10">
+          <h2 className="font-display text-3xl font-medium sm:text-4xl">Stop guessing. Start with one ticker</h2>
+          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-stone-600">
             Pick any of the 30 researched stocks and see the verdict, the score and the exact reasons — free, in under a minute.
           </p>
           <a
             href="#analyser"
             onClick={(e) => handleGatedClick(e, "analyser")}
-            className="mt-5 inline-flex min-h-12 items-center rounded-full bg-white px-6 py-3 text-sm font-bold text-emerald-950 hover:bg-emerald-100"
+            className="mt-5 inline-flex min-h-12 items-center gap-1.5 rounded-lg bg-emerald-800 px-6 py-3 text-sm font-medium text-white hover:bg-emerald-900"
           >
-            Analyse a ticker →
+            Analyse a ticker
+            <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
           </a>
         </section>
 
@@ -1982,7 +2106,7 @@ export default function Home() {
           <div className="space-y-4 text-sm">
             {ROADMAP.map((r) => (
               <div key={r.phase} className="rounded-xl border border-stone-200 p-4">
-                <p className="font-bold">{r.phase}</p>
+                <p className="font-medium">{r.phase}</p>
                 <p className="mt-1 text-stone-700">{r.title}</p>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-stone-700">
                   {r.items.map((i) => (
@@ -1993,11 +2117,11 @@ export default function Home() {
             ))}
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-stone-200 p-4">
-                <p className="font-bold">Blue-chip watchlist ({BLUE_CHIPS.length})</p>
+                <p className="font-medium">Blue-chip watchlist ({BLUE_CHIPS.length})</p>
                 <p className="mt-1 text-xs text-stone-600">{BLUE_CHIPS.map((t) => t.symbol).join(" · ")}</p>
               </div>
               <div className="rounded-xl border border-stone-200 p-4">
-                <p className="font-bold">Penny vault ({PENNY_VAULT.length})</p>
+                <p className="font-medium">Penny vault ({PENNY_VAULT.length})</p>
                 <p className="mt-1 text-xs text-stone-600">{PENNY_VAULT.map((t) => t.symbol).join(" · ")}</p>
               </div>
             </div>
@@ -2010,9 +2134,10 @@ export default function Home() {
           <LockedApp onLogIn={() => setLoginOpen(true)} />
         )}
 
-        <footer className="rounded-3xl border border-stone-200/80 bg-white p-5 text-xs leading-relaxed text-stone-500 sm:p-6">
-          <p><strong className="text-stone-700">Data &amp; honesty notes.</strong> Live quotes: PSX Lens (api.psxlens.com), source data PSX — delayed, published after the 15:30 PKT close, not real-time ticks; no official public PSX API exists. UIN / FIPI-LIPI: NCCPL daily files, 13 Nov–2 Dec 2026 (14 trading days), via BMA Research; FIPI cumulatives FinHisaab / NCCPL, 2 Dec 2026; KseAlert 2 Dec UIN % for 9 tickers. Technical levels: AKD Technical Daily 02-12-26. System content: the 12-phase PSX system learned from Mehwish NDU Botim&apos;s audio lessons via Google AI Studio, and the 6-tab CSV Zain pasted on 1 Dec 2026. {DISCLAIMER}</p>
+        <footer className="rounded-2xl border border-stone-200/80 bg-stone-50 p-5 text-xs leading-relaxed text-stone-500 sm:p-6">
+          <p><span className="font-medium text-stone-700">Data &amp; honesty notes.</span> Live quotes: PSX Lens (api.psxlens.com), source data PSX — delayed, published after the 15:30 PKT close, not real-time ticks; no official public PSX API exists. UIN / FIPI-LIPI: NCCPL daily files, 13 Nov–2 Dec 2026 (14 trading days), via BMA Research; FIPI cumulatives FinHisaab / NCCPL, 2 Dec 2026; KseAlert 2 Dec UIN % for 9 tickers. Technical levels: AKD Technical Daily 02-12-26. System content: the 12-phase PSX system learned from Mehwish NDU Botim&apos;s audio lessons via Google AI Studio, and the 6-tab CSV Zain pasted on 1 Dec 2026. {DISCLAIMER}</p>
           <p className="mt-2">PSX Copilot · DevMate · Built Dec 2026. Market data is licensed by PSX — get a licence (marketdatarequest@psx.com.pk) before commercial use.</p>
+          <p className="mt-2">Design refined with unslop by <a className="font-medium text-stone-700 underline" href="https://x.com/heydamir" target="_blank" rel="noreferrer">@heydamir</a> (CC BY 4.0).</p>
         </footer>
       </main>
       {loginOpen && (
