@@ -20,6 +20,10 @@ import { LockedApp, LoginModal } from "./auth";
 /** Routes that need a login. Everything else (/, /features, /faq) is public. */
 export const GATED_ROUTES = new Set([
   "/analyser",
+  "/market-watch",
+  "/screener",
+  "/board",
+  "/sectors",
   "/tape",
   "/digest",
   "/portfolio",
@@ -37,6 +41,9 @@ interface NavItem {
 
 const TOOLS_LINKS: NavItem[] = [
   { href: "/analyser", label: "Analyser", gated: true },
+  { href: "/market-watch", label: "Market Watch", gated: true },
+  { href: "/screener", label: "Screener", gated: true },
+  { href: "/board", label: "Trading Board", gated: true },
   { href: "/tape", label: "Tape", gated: true },
   { href: "/digest", label: "Daily Digest", gated: true },
   { href: "/portfolio", label: "Portfolio", gated: true },
@@ -44,6 +51,7 @@ const TOOLS_LINKS: NavItem[] = [
 ];
 
 const LEARN_LINKS: NavItem[] = [
+  { href: "/sectors", label: "Sectors & KSE-100", gated: true },
   { href: "/playbooks", label: "Playbooks", gated: true },
   { href: "/playbooks#ratios", label: "Ratios Glossary", gated: true },
   { href: "/faq", label: "FAQ", gated: false },
@@ -633,7 +641,9 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
               <p>
                 <span className="font-medium text-stone-700">Data &amp; honesty notes.</span> Live quotes: PSX Lens
                 (api.psxlens.com), source data PSX — delayed, published after the 15:30 PKT close, not real-time
-                ticks; no official public PSX API exists. UIN / FIPI-LIPI: NCCPL daily files, 13 Nov–2 Dec 2026 (14
+                ticks; no official public PSX API exists. Market Watch, Screener, Board, Sectors and KSE-100 data:
+                PSX Data Portal (dps.psx.com.pk) — near-real-time during the session, 5-min cache, not tick-level
+                real-time; DPS has no official public API and the data is not presented as licensed or official. UIN / FIPI-LIPI: NCCPL daily files, 13 Nov–2 Dec 2026 (14
                 trading days), via BMA Research; FIPI cumulatives FinHisaab / NCCPL, 2 Dec 2026; KseAlert 2 Dec UIN %
                 for 9 tickers. Technical levels: AKD Technical Daily 02-12-26. System content: the 12-phase PSX system
                 learned from Mehwish NDU Botim&apos;s audio lessons via Google AI Studio, and the 6-tab CSV Zain
