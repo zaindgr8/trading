@@ -167,7 +167,7 @@ export function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
         </div>
       ) : (
         <p className="mt-1 text-sm text-zinc-500">
-          Live quote unavailable — last known: see tape snapshot (UIN 13 Nov–2 Dec 2026). No price invented.
+          Live quote unavailable — last known: see tape snapshot (UIN 13 Nov–3 Dec 2026). No price invented.
         </p>
       )}
     </div>
@@ -336,20 +336,20 @@ export function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
                   </div>
                 ) : (
                   <p className="mt-1 text-sm text-zinc-500">
-                    Live quote unavailable — last known: see tape snapshot (UIN 13 Nov–2 Dec 2026). No price invented.
+                    Live quote unavailable — last known: see tape snapshot (UIN 13 Nov–3 Dec 2026). No price invented.
                   </p>
                 )}
               </div>
               {uin && (
                 <div className="rounded-xl border border-zinc-200 p-4">
-                  <p className="text-xs font-medium text-zinc-500">Tape — UIN % (14-day series)</p>
+                  <p className="text-xs font-medium text-zinc-500">Tape — UIN % (15-day series)</p>
                   <p className="mt-1 text-sm">
-                    2 Dec: <span className="font-medium">{uin.series[13]}%</span> · MA4 (27 Nov–2 Dec): <span className="font-medium">{uin.ma4}%</span> · 13 Nov:{" "}
+                    3 Dec: <span className="font-medium">{uin.series[14]}%</span> · MA4 (30 Nov–3 Dec): <span className="font-medium">{uin.ma4}%</span> · 13 Nov:{" "}
                     <span className="font-medium">{uin.series[0]}%</span> · Change:{" "}
                     <span className="font-medium">{uin.chg >= 0 ? "+" : ""}{uin.chg}pp</span>
                   </p>
                   <p className="mt-1 text-xs text-zinc-500">
-                    NCCPL daily files, 13 Nov–2 Dec 2026. Judge the 3–4 day average, not one day. Not live — published ~5 PM daily.
+                    NCCPL daily files, 13 Nov–3 Dec 2026. Judge the 3–4 day average, not one day. Not live — published ~5 PM daily.
                   </p>
                 </div>
               )}

@@ -33,7 +33,7 @@ export function PaperTradingSection({ liveMap, liveReady }: { liveMap: Map<strin
       } else if (t.verdict === "Avoid" || t.verdict === "Strict Avoid") {
         decision = `BLOCKED — system verdict is ${t.verdict}`;
       } else if (uin < 65) {
-        decision = `BLOCKED — UIN MA4 (27 Nov–2 Dec) ${uin}% is below the 65% entry gate`;
+        decision = `BLOCKED — UIN MA4 (30 Nov–3 Dec) ${uin}% is below the 65% entry gate`;
       } else if (priceUp === null) {
         decision = "BLOCKED — price direction unknown (live quote unavailable), Quadrant-1 cannot be confirmed";
       } else if (!priceUp) {
@@ -85,7 +85,7 @@ export function PaperTradingSection({ liveMap, liveReady }: { liveMap: Map<strin
       <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
         <p className="font-medium text-amber-900">Paper trading — simulation only. No real money, no broker connection, no live orders.</p>
         <p className="mt-1 text-xs text-amber-800">
-          Rule engine: paper buy only on Quadrant-1 tape (price up + UIN MA4 ≥ 65%, 27 Nov–2 Dec 2026) + passed kill-switch + valuation gate.
+          Rule engine: paper buy only on Quadrant-1 tape (price up + UIN MA4 ≥ 65%, 30 Nov–3 Dec 2026) + passed kill-switch + valuation gate.
           Sells on Quadrant-2/3. Everything else is rejected with its reason shown. Price direction comes from the delayed live
           quote — if it is unavailable, buys are blocked rather than guessed.
         </p>
@@ -134,7 +134,7 @@ export function PaperTradingSection({ liveMap, liveReady }: { liveMap: Map<strin
                   )}
                 </div>
                 <p className="mt-1 text-xs text-zinc-600">
-                  MA4 UIN {uin}% · 2 Dec {uinLatestDay}% · {live?.changePct != null ? `price ${live.changePct >= 0 ? "up" : "down"} ${fmt(live.changePct)}% (delayed)` : "price direction unknown"}
+                  MA4 UIN {uin}% · 3 Dec {uinLatestDay}% · {live?.changePct != null ? `price ${live.changePct >= 0 ? "up" : "down"} ${fmt(live.changePct)}% (delayed)` : "price direction unknown"}
                 </p>
                 <p className="mt-1 text-xs font-semibold">{decision}</p>
               </div>

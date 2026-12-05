@@ -643,9 +643,9 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
                 (api.psxlens.com), source data PSX — delayed, published after the 15:30 PKT close, not real-time
                 ticks; no official public PSX API exists. Market Watch, Screener, Board, Sectors and KSE-100 data:
                 PSX Data Portal (dps.psx.com.pk) — near-real-time during the session, 5-min cache, not tick-level
-                real-time; DPS has no official public API and the data is not presented as licensed or official. UIN / FIPI-LIPI: NCCPL daily files, 13 Nov–2 Dec 2026 (14
-                trading days), via BMA Research; FIPI cumulatives FinHisaab / NCCPL, 2 Dec 2026; KseAlert 2 Dec UIN %
-                for 9 tickers. Technical levels: AKD Technical Daily 02-12-26. System content: the 12-phase PSX system
+                real-time; DPS has no official public API and the data is not presented as licensed or official. UIN / FIPI-LIPI: NCCPL daily files, 13 Nov–3 Dec 2026 (15
+                trading days), via BMA Research; FIPI cumulatives FinHisaab / NCCPL, 4 Dec 2026; KseAlert 4 Dec UIN %
+                for 10 tickers. Technical levels: AKD Technical Daily 02-12-26. System content: the 12-phase PSX system
                 learned from Mehwish NDU Botim&apos;s audio lessons via Google AI Studio, and the 6-tab CSV Zain
                 pasted on 1 Dec 2026. {DISCLAIMER}
               </p>
