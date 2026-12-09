@@ -85,7 +85,7 @@ export function PaperTradingSection({ liveMap, liveReady }: { liveMap: Map<strin
       <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
         <p className="font-medium text-amber-900">Paper trading — simulation only. No real money, no broker connection, no live orders.</p>
         <p className="mt-1 text-xs text-amber-800">
-          Rule engine: paper buy only on Quadrant-1 tape (price up + UIN MA4 ≥ 65%, 30 Nov–3 Dec 2026) + passed kill-switch + valuation gate.
+          Rule engine: paper buy only on Quadrant-1 tape (price up + UIN MA4 ≥ 65%, 3–8 Dec 2026) + passed kill-switch + valuation gate.
           Sells on Quadrant-2/3. Everything else is rejected with its reason shown. Price direction comes from the delayed live
           quote — if it is unavailable, buys are blocked rather than guessed.
         </p>

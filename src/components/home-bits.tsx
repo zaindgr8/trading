@@ -9,7 +9,7 @@ export function TapeStrip() {
   return (
     <div className="rounded-2xl border border-stone-200/80 bg-stone-50 px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs tabular-nums">
-        <span className="font-medium text-stone-500">Tape · 4-day UIN average to 3 Dec</span>
+        <span className="font-medium text-stone-500">Tape · 4-day UIN average to 8 Dec</span>
         {TICKERS.map((t) => (
           <span key={t.symbol} className="inline-flex items-center gap-1.5 whitespace-nowrap">
             <span className={`h-1.5 w-1.5 rounded-lg ${VERDICT_DOT[t.verdict] ?? "bg-stone-400"}`} aria-hidden />
@@ -46,8 +46,8 @@ export function HeroPreview({ onOpen }: { onOpen: (e: React.MouseEvent) => void 
         <div className="min-w-0 flex-1">
           <p className="text-sm leading-relaxed text-stone-700">{t.thesis}</p>
           <p className="mt-3 text-sm">
-            Tape — 4-day UIN average: <span className="font-medium">{uin.ma4}%</span> · 3 Dec:{" "}
-            <span className="font-medium">{uin.series[14]}%</span>
+            Tape — 4-day UIN average: <span className="font-medium">{uin.ma4}%</span> · 8 Dec:{" "}
+            <span className="font-medium">{uin.series[17]}%</span>
           </p>
           <div className="mt-2 flex items-center gap-2">
             <span className="h-1.5 w-24 overflow-hidden rounded-sm bg-stone-200">

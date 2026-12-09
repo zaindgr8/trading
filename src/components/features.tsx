@@ -42,7 +42,7 @@ export const FEATURES: FeatureDef[] = [
   {
     icon: Activity,
     title: "Real NCCPL tape tool",
-    body: "Real settlement data from NCCPL for 13 Nov–3 Dec 2026 (15 trading days) — who actually took delivery, and who was just day-trading — with the 3–4 day moving average and the warning that high settlement alone is never a buy.",
+    body: "Real settlement data from NCCPL for 13 Nov–8 Dec 2026 (18 trading days) — who actually took delivery, and who was just day-trading — with the 3–4 day moving average and the warning that high settlement alone is never a buy.",
     href: "/tape",
     linkLabel: "Open the tape tool",
   },

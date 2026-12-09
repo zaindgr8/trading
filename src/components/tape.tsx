@@ -38,7 +38,7 @@ export function TapeSection() {
         </p>
       </div>
 
-      <h4 className="mt-5 font-medium">Market totals — 15 trading days, 13 Nov–3 Dec 2026</h4>
+      <h4 className="mt-5 font-medium">Market totals — 18 trading days, 13 Nov–8 Dec 2026</h4>
       <p className="text-xs text-zinc-500">
         Sums of all ~491 symbol rows in each NCCPL UIN file (via BMA Research). 30 Nov totals corrected vs the earlier
         2-day file: 660.9M shares / PKR 43.06B / 59.8% settled by volume — the old 635.1M / 62.2% excluded FLYNG and IMS.
@@ -70,17 +70,18 @@ export function TapeSection() {
         </table>
       </div>
 
-      <h4 className="mt-5 font-medium">Per-stock UIN % — 3 Dec and the 3–4 day moving average</h4>
+      <h4 className="mt-5 font-medium">Per-stock UIN % — 8 Dec and the 3–4 day moving average</h4>
       <p className="text-xs text-zinc-500">
-        UIN % (volume) from the NCCPL daily files, 13 Nov–3 Dec 2026. MA4 = mean over 30 Nov, 1 Dec, 2 Dec, 3 Dec;
-        MA3 = mean over 1 Dec, 2 Dec, 3 Dec. Highest MA4: ATLH 91.0, WAVES 90.0, ASC 88.0. Lowest MA4: MARI 56.8.
+        UIN % (volume) from the NCCPL daily files, 13 Nov–8 Dec 2026. MA4 = mean over 3 Dec, 4 Dec, 7 Dec, 8 Dec;
+        MA3 = mean over 4 Dec, 7 Dec, 8 Dec. Highest MA4: WAVES 94.0, ATLH 93.0, ANL 92.2. Lowest MA4: AIRLINK 47.8.
+        Gate watch: SYS 61.8 and OGDC 64.0 are below the 65% gate; MARI 66.2 passes it for the first time.
       </p>
       <div className="mt-2 overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b text-left text-xs text-zinc-500">
               <th className="py-2 pr-2">Ticker</th>
-              <th className="py-2 pr-2">3 Dec UIN</th>
+              <th className="py-2 pr-2">8 Dec UIN</th>
               <th className="py-2 pr-2">MA4</th>
               <th className="py-2 pr-2">MA3</th>
               <th className="py-2 pr-2">Window mean</th>
@@ -94,7 +95,7 @@ export function TapeSection() {
               return (
                 <tr key={t.symbol} className="border-b border-stone-100">
                   <td className="py-1.5 pr-2 font-semibold">{t.symbol}</td>
-                  <td className="py-1.5 pr-2">{u.series[14]}%</td>
+                  <td className="py-1.5 pr-2">{uinLatest(t.symbol)}%</td>
                   <td className="py-1.5 pr-2">
                     <span className="mr-2 inline-block h-1.5 w-16 overflow-hidden rounded-sm bg-stone-200 align-middle">
                       <span
@@ -165,7 +166,7 @@ export function TapeSection() {
               <tr key={k.symbol} className="border-b border-stone-100">
                 <td className="py-1.5 pr-2 font-semibold">{k.symbol}</td>
                 <td className="py-1.5 pr-2">{k.uinPct}%</td>
-                <td className="py-1.5">{UIN[k.symbol] ? `${uinLatest(k.symbol)}%` : "— (not in the 30)"}</td>
+                <td className="py-1.5">{UIN[k.symbol] ? `${UIN[k.symbol].series[14]}%` : "— (not in the 30)"}</td>
               </tr>
             ))}
           </tbody>
@@ -174,10 +175,9 @@ export function TapeSection() {
 
       <h4 className="mt-5 font-medium">KseAlert — 4 Dec 2026 UIN % (top-30-by-value only)</h4>
       <p className="text-xs text-zinc-500">
-        No 4 Dec NCCPL file is in the Drive folder yet, so there is no same-day NCCPL comparison. The 3 Dec table
-        above shows KseAlert tracking NCCPL within ~0.5pp on all 10 shared tickers. Notable moves vs 3 Dec: MARI
-        43.78 → 75.22, SYS 52.93 → 69.28, HUBC 89.26 → 71.45, PSO 64.22 → 54.87. EFERT is not one of the app&apos;s
-        30 tickers; it is shown because KseAlert covers it.
+        The 4 Dec NCCPL file has now landed, and KseAlert matched it within 0.5pp on all 11 shared tickers.
+        Notable moves vs 3 Dec: MARI 43.78 → 75.22, SYS 52.93 → 69.28, HUBC 89.26 → 71.45, PSO 64.22 → 54.87.
+        EFERT is not one of the app&apos;s 30 tickers; it is shown because KseAlert covers it.
       </p>
       <div className="mt-2 overflow-x-auto">
         <table className="w-full min-w-[420px] text-sm">
@@ -185,7 +185,7 @@ export function TapeSection() {
             <tr className="border-b text-left text-xs text-zinc-500">
               <th className="py-2 pr-2">Ticker</th>
               <th className="py-2 pr-2">KseAlert 4 Dec UIN %</th>
-              <th className="py-2">NCCPL 3 Dec UIN % (volume, for reference)</th>
+              <th className="py-2">NCCPL 4 Dec UIN % (volume)</th>
             </tr>
           </thead>
           <tbody>
@@ -193,7 +193,7 @@ export function TapeSection() {
               <tr key={k.symbol} className="border-b border-stone-100">
                 <td className="py-1.5 pr-2 font-semibold">{k.symbol}</td>
                 <td className="py-1.5 pr-2">{k.uinPct}%</td>
-                <td className="py-1.5">{UIN[k.symbol] ? `${uinLatest(k.symbol)}%` : "— (not in the 30)"}</td>
+                <td className="py-1.5">{UIN[k.symbol] ? `${UIN[k.symbol].series[15]}%` : "— (not in the 30)"}</td>
               </tr>
             ))}
           </tbody>
@@ -202,10 +202,9 @@ export function TapeSection() {
 
       <h4 className="mt-5 font-medium">KseAlert — 7 Dec 2026 UIN % (top-30-by-value only)</h4>
       <p className="text-xs text-zinc-500">
-        No 7 Dec NCCPL file is in the Drive folder yet, so there is no same-day NCCPL comparison. The 3 Dec table
-        above shows KseAlert tracking NCCPL within ~0.5pp on all 10 shared tickers. Notable moves vs 4 Dec: SYS
-        69.28 → 77.68, MARI 75.22 → 66.46, HUBC 71.45 → 63.39, PSO 54.87 → 59.98. KEL is Strict Avoid — high
-        delivery, not a buy.
+        The 7 Dec NCCPL file has now landed, and KseAlert matched it within 0.5pp on all 10 shared tickers.
+        Notable moves vs 4 Dec: SYS 69.28 → 77.68, MARI 75.22 → 66.46, HUBC 71.45 → 63.39, PSO 54.87 → 59.98.
+        KEL is Strict Avoid — high delivery, not a buy.
       </p>
       <div className="mt-2 overflow-x-auto">
         <table className="w-full min-w-[420px] text-sm">
@@ -213,7 +212,7 @@ export function TapeSection() {
             <tr className="border-b text-left text-xs text-zinc-500">
               <th className="py-2 pr-2">Ticker</th>
               <th className="py-2 pr-2">KseAlert 7 Dec UIN %</th>
-              <th className="py-2">NCCPL 3 Dec UIN % (volume, for reference)</th>
+              <th className="py-2">NCCPL 7 Dec UIN % (volume)</th>
             </tr>
           </thead>
           <tbody>
@@ -221,18 +220,19 @@ export function TapeSection() {
               <tr key={k.symbol} className="border-b border-stone-100">
                 <td className="py-1.5 pr-2 font-semibold">{k.symbol}</td>
                 <td className="py-1.5 pr-2">{k.uinPct}%</td>
-                <td className="py-1.5">{UIN[k.symbol] ? `${uinLatest(k.symbol)}%` : "— (not in the 30)"}</td>
+                <td className="py-1.5">{UIN[k.symbol] ? `${UIN[k.symbol].series[16]}%` : "— (not in the 30)"}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      <h4 className="mt-5 font-medium">FIPI / LIPI — foreign flows, 13 Nov–7 Dec 2026</h4>
+      <h4 className="mt-5 font-medium">FIPI / LIPI — foreign flows, 13 Nov–8 Dec 2026</h4>
       <p className="text-xs text-zinc-500">
         Daily FIPI net (USD mn) from the BMA Capital daily investor-flow tables (NCCPL data) to 2 Dec; 3 Dec from
         KseAlert (+$1,567,977 — FinHisaab +$1.54M); 4 Dec from KseAlert (+$2,310,414 — FinHisaab +$2.27M);
-        7 Dec from KseAlert (−$1,585,615 — FinHisaab −$1.56M).
+        7 Dec from KseAlert (−$1,585,615 — FinHisaab −$1.56M);
+        8 Dec from KseAlert (−$964,961 — FinHisaab −$0.96M).
         Positive = net foreign buying that day. Cumulative figures:{" "}
         {FIPI_CUMULATIVE.source}.
       </p>
@@ -259,13 +259,13 @@ export function TapeSection() {
       <div className="mt-2 rounded-xl border border-zinc-200 p-3 text-sm">
         <p className="font-semibold">Cumulative FIPI — {FIPI_CUMULATIVE.source}</p>
         <p className="mt-1">
-          7 Dec: <span className="font-medium">{FIPI_CUMULATIVE.day7Dec}</span> · 4 Dec: <span className="font-medium">{FIPI_CUMULATIVE.day4Dec}</span> · 3 Dec: <span className="font-medium">{FIPI_CUMULATIVE.day3Dec}</span> · 2 Dec: <span className="font-medium">{FIPI_CUMULATIVE.day2Dec}</span> · 1 Dec: <span className="font-medium">{FIPI_CUMULATIVE.dec1}</span> · 30 Nov:{" "}
+          8 Dec: <span className="font-medium">{FIPI_CUMULATIVE.day8Dec}</span> · 7 Dec: <span className="font-medium">{FIPI_CUMULATIVE.day7Dec}</span> · 4 Dec: <span className="font-medium">{FIPI_CUMULATIVE.day4Dec}</span> · 3 Dec: <span className="font-medium">{FIPI_CUMULATIVE.day3Dec}</span> · 2 Dec: <span className="font-medium">{FIPI_CUMULATIVE.day2Dec}</span> · 1 Dec: <span className="font-medium">{FIPI_CUMULATIVE.dec1}</span> · 30 Nov:{" "}
           <span className="font-medium">{FIPI_CUMULATIVE.nov30}</span>
         </p>
         <p className="mt-1">
-          WTD (7 Dec): <span className="font-medium">{FIPI_CUMULATIVE.wtd7Dec}</span> · MTD (1–7 Dec):{" "}
-          <span className="font-medium">{FIPI_CUMULATIVE.mtd1To7Dec}</span> · FYTD (1 Jul–7 Dec):{" "}
-          <span className="font-medium">{FIPI_CUMULATIVE.fytd1JulTo7Dec}</span>
+          WTD (7–8 Dec): <span className="font-medium">{FIPI_CUMULATIVE.wtd7Dec}</span> · MTD (1–8 Dec):{" "}
+          <span className="font-medium">{FIPI_CUMULATIVE.mtd1To8Dec}</span> · FYTD (1 Jul–8 Dec):{" "}
+          <span className="font-medium">{FIPI_CUMULATIVE.fytd1JulTo8Dec}</span>
         </p>
         <p className="mt-1 text-xs text-zinc-600">{FIPI_CUMULATIVE_27NOV.note} Source: {FIPI_CUMULATIVE_27NOV.source} — FIPI CYTD {FIPI_CUMULATIVE_27NOV.cytd}, MTD {FIPI_CUMULATIVE_27NOV.mtdNov}.</p>
       </div>
@@ -291,7 +291,7 @@ export function TapeSection() {
       </ul>
       <p className="mt-3 text-xs text-zinc-500">
         The system wants a 3–4 day UIN moving average and 10–30 day cumulative FIPI/LIPI flows. The MA4 is now live in
-        this build (as of 3 Dec 2026); a daily ingest of the NCCPL files would keep it current — that job is not in this
+        this build (as of 8 Dec 2026); a daily ingest of the NCCPL files would keep it current — that job is not in this
         build yet. All figures are labelled with their source and date; nothing here is real-time.
       </p>
     </div>
@@ -306,7 +306,7 @@ export function TapeRoute() {
         id="tape"
         kicker="Step 2 · Tape"
         title="Tape tool — real NCCPL data"
-        sub="UIN settlement from the NCCPL daily files, 13 Nov–3 Dec 2026 (15 trading days), with the 3–4 day moving average and FIPI/LIPI flows; FIPI/LIPI and KseAlert UIN % extended to 4 Dec 2026 from the web sources. Daily snapshot, published ~5 PM — not real-time."
+        sub="UIN settlement from the NCCPL daily files, 13 Nov–8 Dec 2026 (18 trading days), with the 3–4 day moving average and FIPI/LIPI flows; FIPI/LIPI extended to 8 Dec 2026. Daily snapshot, published ~5 PM — not real-time."
       >
         <TapeSection />
       </Section>

@@ -234,7 +234,7 @@ export const TICKERS: Ticker[] = [
     valuationMetric: "EV / sales or P/B (turnaround — P/E misleading)",
     entryIdea: "Accumulate on pullbacks. Solid long-term fundamental asset.",
     analystNote:
-      "Positive flag — NOT a verdict change: most frequent tactical BUY name in AKD's 2026 dailies (BUY calls on 6 and 30 Jan; 2, 13, 16, 17, 18, 19 and 20 Feb; 18 May; 12 Jun), and JS Global names PIBTL as the Reko Diq port handler (port handling awarded to PIBTL; Reko Diq beneficiary). Also a top weekly laggard, −2.9% WoW (AKD weekly, 30 Nov 2026), and UIN settlement fell 91% → 56% → 49% → 61% across 30 Nov–3 Dec (MA4 64.2, below the 65% scanner gate). The folder gives no fundamental rating — do not upgrade on this alone.",
+      "Positive flag — NOT a verdict change: most frequent tactical BUY name in AKD's 2026 dailies (BUY calls on 6 and 30 Jan; 2, 13, 16, 17, 18, 19 and 20 Feb; 18 May; 12 Jun), and JS Global names PIBTL as the Reko Diq port handler (port handling awarded to PIBTL; Reko Diq beneficiary). Also a top weekly laggard, −2.9% WoW (AKD weekly, 30 Nov 2026), and UIN settlement fell 91% → 56% → 49% → 61% across 30 Nov–3 Dec, then 61% → 53% → 58% across 4/7/8 Dec (MA4 58.2, below the 65% scanner gate). AHL names PIBTL an alpha stock in Strategy 2027 (8 Dec): Reko Diq gateway, RDMC ~USD 140mn dedicated infrastructure, PKR 419mn advance received. The folder gives no fundamental rating — do not upgrade on this alone.",
     killSwitch: [
       kill("Auditor opinion", "pass", "No adverse opinion noted in the system notes."),
       kill("Interest coverage / debt", "watch", "High historical debt — watch ICR against the 1.5x reject line."),
