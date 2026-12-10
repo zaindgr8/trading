@@ -167,7 +167,7 @@ export function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
         </div>
       ) : (
         <p className="mt-1 text-sm text-zinc-500">
-          Live quote unavailable — last known: see tape snapshot (UIN 13 Nov–9 Dec 2026). No price invented.
+          Live quote unavailable — last known: see tape snapshot (UIN 13 Nov–10 Dec 2026). No price invented.
         </p>
       )}
     </div>
@@ -336,7 +336,7 @@ export function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
                   </div>
                 ) : (
                   <p className="mt-1 text-sm text-zinc-500">
-                    Live quote unavailable — last known: see tape snapshot (UIN 13 Nov–9 Dec 2026). No price invented.
+                    Live quote unavailable — last known: see tape snapshot (UIN 13 Nov–10 Dec 2026). No price invented.
                   </p>
                 )}
               </div>
@@ -344,12 +344,12 @@ export function Analyser({ liveMap }: { liveMap: Map<string, LiveQuote> }) {
                 <div className="rounded-xl border border-zinc-200 p-4">
                   <p className="text-xs font-medium text-zinc-500">Tape — UIN % (18-day series)</p>
                   <p className="mt-1 text-sm">
-                    9 Dec: <span className="font-medium">{uin.series[18]}%</span> · MA4 (4–9 Dec): <span className="font-medium">{uin.ma4}%</span> · 13 Nov:{" "}
+                    10 Dec: <span className="font-medium">{uin.series[19]}%</span> · MA4 (7–10 Dec): <span className="font-medium">{uin.ma4}%</span> · 13 Nov:{" "}
                     <span className="font-medium">{uin.series[0]}%</span> · Change:{" "}
                     <span className="font-medium">{uin.chg >= 0 ? "+" : ""}{uin.chg}pp</span>
                   </p>
                   <p className="mt-1 text-xs text-zinc-500">
-                    NCCPL daily files, 13 Nov–9 Dec 2026. Judge the 3–4 day average, not one day. Not live — published ~5 PM daily.
+                    NCCPL daily files, 13 Nov–10 Dec 2026. Judge the 3–4 day average, not one day. Not live — published ~5 PM daily.
                   </p>
                 </div>
               )}

@@ -1,9 +1,9 @@
-// PSX Copilot — real NCCPL tape data, 13 Nov – 9 Dec 2026 (19 trading days).
-// The 4, 7, 8 and 9 Dec NCCPL UIN + NDM files landed in the Drive folder on
-// 8–9 Dec 2026 and are now in the series; the KseAlert tables for 4 and 7 Dec
-// are kept as the next-day verification record. FIPI/LIPI for 9 Dec 2026 is
-// from FinHisaab / KseAlert / SmartMoney + the BMA image
-// (see fipi-lipi-uin-2026-12-09.md).
+// PSX Copilot — real NCCPL tape data, 13 Nov – 10 Dec 2026 (20 trading days).
+// The 4, 7, 8, 9 and 10 Dec NCCPL UIN + NDM files landed in the Drive folder
+// on 8–10 Dec 2026 and are now in the series; the KseAlert tables for 4 and
+// 7 Dec are kept as the next-day verification record. FIPI/LIPI for 10 Dec
+// 2026 is from FinHisaab / KseAlert / SmartMoney + the BMA image
+// (see fipi-lipi-uin-2026-12-10.md).
 // Sources:
 //   ~/workspace/trading/uin-ndm-series-2026-11-13-12-02.md
 //     (NCCPL UIN Settlement summaries + NDM off-market files, via BMA Research;
@@ -47,6 +47,7 @@ export const TAPE_DATES: string[] = [
   "7 Dec 2026",
   "8 Dec 2026",
   "9 Dec 2026",
+  "10 Dec 2026",
 ];
 
 export interface MarketDay {
@@ -101,56 +102,61 @@ export const MARKET_TOTALS: MarketDay[] = [
   // halved vs 8 Dec. NDM: 44 deals, 52.32M shares, PKR 1,111.2M (all rows
   // reconcile); PTC PKR 440.0M + BAPL PKR 290.2M are 66% of NDM value.
   { date: "9 Dec 2026", tradeVolumeShares: "504.0M shares", tradeValue: "PKR 28.65B", settledVolumePct: 58.0, settledValuePct: 67.7, ndmDeals: 44, ndmVolume: "52.32M shares", ndmValue: "PKR 1111.2M" },
+  // 10 Dec: 491 symbols, 0 unparsed rows. Value fell a second day
+  // (PKR 20.46B); settlement by volume eased to 55.8%. NDM: 22 deals,
+  // 6.12M shares, PKR 283.7M (all rows reconcile) — quietest since 2 Dec;
+  // largest TREET PKR 74.1M member-to-member.
+  { date: "10 Dec 2026", tradeVolumeShares: "508.0M shares", tradeValue: "PKR 20.46B", settledVolumePct: 55.8, settledValuePct: 63.4, ndmDeals: 22, ndmVolume: "6.12M shares", ndmValue: "PKR 283.7M" },
 ];
 
-/** UIN % (volume) per system stock, 13 Nov – 9 Dec 2026, in TAPE_DATES order. */
+/** UIN % (volume) per system stock, 13 Nov – 10 Dec 2026, in TAPE_DATES order. */
 export interface UinSeries {
-  /** UIN % (volume) per day, 13 Nov → 9 Dec 2026 (19 values). */
+  /** UIN % (volume) per day, 13 Nov → 10 Dec 2026 (20 values). */
   series: number[];
-  /** Mean UIN % over the last 4 trading days (4 Dec, 7 Dec, 8 Dec, 9 Dec). */
+  /** Mean UIN % over the last 4 trading days (7 Dec, 8 Dec, 9 Dec, 10 Dec). */
   ma4: number;
-  /** Mean UIN % over the last 3 trading days (7 Dec, 8 Dec, 9 Dec). */
+  /** Mean UIN % over the last 3 trading days (8 Dec, 9 Dec, 10 Dec). */
   ma3: number;
-  /** Mean UIN % over all 19 days. */
+  /** Mean UIN % over all 20 days. */
   windowMean: number;
-  /** 9 Dec minus 13 Nov, percentage points. */
+  /** 10 Dec minus 13 Nov, percentage points. */
   chg: number;
 }
 
 export const UIN: Record<string, UinSeries> = {
-  MEBL: { series: [69, 72, 74, 75, 77, 75, 72, 80, 82, 75, 91, 78, 63, 64, 79, 74, 71, 83, 87], ma4: 78.8, ma3: 80.3, windowMean: 75.8, chg: 18 },
-  MARI: { series: [36, 42, 48, 46, 41, 46, 46, 50, 53, 62, 64, 66, 54, 63, 44, 75, 66, 80, 71], ma4: 73.0, ma3: 72.3, windowMean: 55.4, chg: 35 },
-  LUCK: { series: [41, 49, 51, 59, 52, 39, 51, 55, 68, 76, 81, 67, 59, 67, 59, 61, 62, 63, 67], ma4: 63.2, ma3: 64.0, windowMean: 59.3, chg: 26 },
-  FFC: { series: [68, 82, 74, 69, 52, 59, 69, 72, 71, 67, 85, 75, 58, 69, 66, 68, 70, 69, 73], ma4: 70.0, ma3: 70.7, windowMean: 69.3, chg: 5 },
-  SYS: { series: [68, 77, 77, 74, 81, 85, 73, 61, 69, 74, 74, 77, 73, 60, 53, 69, 78, 47, 56], ma4: 62.5, ma3: 60.3, windowMean: 69.8, chg: -12 },
-  OGDC: { series: [46, 60, 62, 59, 68, 49, 70, 70, 52, 70, 71, 84, 71, 63, 65, 63, 60, 68, 69], ma4: 65.0, ma3: 65.7, windowMean: 64.2, chg: 23 },
-  ATLH: { series: [86, 75, 68, 92, 95, 71, 89, 96, 93, 100, 88, 77, 93, 98, 96, 99, 91, 86, 88], ma4: 91.0, ma3: 88.3, windowMean: 88.5, chg: 2 },
-  NML: { series: [62, 50, 55, 74, 50, 52, 64, 39, 69, 53, 61, 74, 51, 53, 64, 50, 52, 54, 64], ma4: 55.0, ma3: 56.7, windowMean: 57.4, chg: 2 },
-  NATF: { series: [79, 79, 76, 89, 93, 91, 85, 73, 73, 74, 76, 89, 79, 89, 80, 89, 73, 71, 62], ma4: 73.8, ma3: 68.7, windowMean: 80.0, chg: -17 },
-  HUBC: { series: [62, 59, 53, 74, 62, 70, 51, 53, 62, 72, 70, 75, 72, 74, 89, 71, 63, 76, 70], ma4: 70.0, ma3: 69.7, windowMean: 67.3, chg: 8 },
-  ILP: { series: [67, 78, 72, 87, 83, 92, 84, 90, 82, 71, 83, 81, 86, 91, 88, 75, 93, 88, 93], ma4: 87.2, ma3: 91.3, windowMean: 83.4, chg: 26 },
-  PSO: { series: [42, 55, 52, 57, 60, 49, 57, 55, 58, 47, 68, 74, 69, 55, 64, 55, 60, 65, 61], ma4: 60.2, ma3: 62.0, windowMean: 58.1, chg: 19 },
-  HALEON: { series: [73, 74, 75, 75, 91, 90, 74, 90, 83, 92, 94, 84, 75, 86, 77, 86, 77, 76, 84], ma4: 80.8, ma3: 79.0, windowMean: 81.9, chg: 11 },
-  SAZEW: { series: [69, 67, 57, 63, 65, 78, 56, 62, 73, 70, 71, 66, 64, 58, 70, 62, 71, 58, 70], ma4: 65.2, ma3: 66.3, windowMean: 65.8, chg: 1 },
-  AIRLINK: { series: [59, 78, 55, 57, 71, 63, 55, 55, 58, 54, 68, 60, 61, 67, 52, 55, 55, 29, 42], ma4: 45.2, ma3: 42.0, windowMean: 57.6, chg: -17 },
-  PIBTL: { series: [65, 41, 58, 52, 63, 50, 52, 59, 62, 62, 80, 91, 56, 49, 61, 61, 53, 58, 62], ma4: 58.5, ma3: 57.7, windowMean: 59.7, chg: -3 },
-  ASL: { series: [80, 75, 86, 82, 70, 87, 87, 77, 86, 80, 85, 68, 77, 74, 78, 78, 83, 84, 72], ma4: 79.2, ma3: 79.7, windowMean: 79.4, chg: -8 },
-  CNERGY: { series: [56, 65, 61, 51, 52, 67, 67, 54, 56, 49, 71, 69, 86, 67, 54, 58, 64, 81, 42], ma4: 61.2, ma3: 62.3, windowMean: 61.6, chg: -14 },
-  HUMNL: { series: [85, 41, 73, 70, 70, 55, 34, 50, 45, 70, 55, 62, 54, 73, 59, 59, 54, 49, 42], ma4: 51.0, ma3: 48.3, windowMean: 57.9, chg: -43 },
-  GGGL: { series: [100, 97, 90, 100, 97, 98, 80, 68, 52, 86, 89, 77, 62, 95, 59, 69, 77, 75, 72], ma4: 73.2, ma3: 74.7, windowMean: 81.2, chg: -28 },
-  ANL: { series: [63, 94, 98, 100, 88, 85, 33, 70, 90, 76, 68, 93, 89, 49, 95, 99, 86, 89, 38], ma4: 78.0, ma3: 71.0, windowMean: 79.1, chg: -25 },
-  PACE: { series: [63, 67, 64, 52, 71, 84, 36, 80, 21, 55, 79, 61, 91, 77, 80, 75, 83, 75, 92], ma4: 81.2, ma3: 83.3, windowMean: 68.7, chg: 29 },
-  TELE: { series: [57, 59, 45, 54, 41, 45, 34, 53, 67, 58, 60, 72, 72, 92, 61, 74, 68, 36, 43], ma4: 55.2, ma3: 49.0, windowMean: 57.4, chg: -14 },
-  KEL: { series: [55, 52, 50, 52, 29, 13, 50, 51, 55, 66, 45, 76, 50, 46, 59, 49, 86, 68, 45], ma4: 62.0, ma3: 66.3, windowMean: 52.5, chg: -10 },
-  WAVES: { series: [69, 79, 62, 82, 88, 92, 73, 70, 93, 4, 3, 79, 98, 89, 94, 86, 100, 96, 97], ma4: 94.8, ma3: 97.7, windowMean: 76.5, chg: 28 },
-  WAVESAPP: { series: [87, 73, 84, 83, 85, 78, 46, 51, 92, 89, 84, 82, 92, 90, 86, 95, 89, 87, 64], ma4: 83.8, ma3: 80.0, windowMean: 80.9, chg: -23 },
-  UNITY: { series: [63, 37, 59, 61, 48, 59, 71, 66, 63, 49, 90, 75, 77, 53, 56, 64, 62, 58, 60], ma4: 61.0, ma3: 60.0, windowMean: 61.6, chg: -3 },
-  ASC: { series: [87, 70, 88, 90, 90, 98, 78, 85, 94, 67, 79, 80, 86, 97, 89, 90, 72, 65, 76], ma4: 75.8, ma3: 71.0, windowMean: 83.2, chg: -11 },
-  FNEL: { series: [73, 78, 72, 67, 65, 57, 81, 64, 82, 77, 85, 86, 81, 67, 79, 92, 88, 63, 70], ma4: 78.2, ma3: 73.7, windowMean: 75.1, chg: -3 },
-  WTL: { series: [56, 57, 57, 70, 50, 50, 69, 65, 58, 67, 70, 77, 70, 75, 72, 62, 78, 85, 58], ma4: 70.8, ma3: 73.7, windowMean: 65.6, chg: 2 },
+  MEBL: { series: [69, 72, 74, 75, 77, 75, 72, 80, 82, 75, 91, 78, 63, 64, 79, 74, 71, 83, 87, 81], ma4: 80.5, ma3: 83.7, windowMean: 76.1, chg: 12 },
+  MARI: { series: [36, 42, 48, 46, 41, 46, 46, 50, 53, 62, 64, 66, 54, 63, 44, 75, 66, 80, 71, 70], ma4: 71.8, ma3: 73.7, windowMean: 56.1, chg: 34 },
+  LUCK: { series: [41, 49, 51, 59, 52, 39, 51, 55, 68, 76, 81, 67, 59, 67, 59, 61, 62, 63, 67, 76], ma4: 67.0, ma3: 68.7, windowMean: 60.1, chg: 35 },
+  FFC: { series: [68, 82, 74, 69, 52, 59, 69, 72, 71, 67, 85, 75, 58, 69, 66, 68, 70, 69, 73, 74], ma4: 71.5, ma3: 72.0, windowMean: 69.5, chg: 6 },
+  SYS: { series: [68, 77, 77, 74, 81, 85, 73, 61, 69, 74, 74, 77, 73, 60, 53, 69, 78, 47, 56, 64], ma4: 61.2, ma3: 55.7, windowMean: 69.5, chg: -4 },
+  OGDC: { series: [46, 60, 62, 59, 68, 49, 70, 70, 52, 70, 71, 84, 71, 63, 65, 63, 60, 68, 69, 62], ma4: 64.8, ma3: 66.3, windowMean: 64.1, chg: 16 },
+  ATLH: { series: [86, 75, 68, 92, 95, 71, 89, 96, 93, 100, 88, 77, 93, 98, 96, 99, 91, 86, 88, 81], ma4: 86.5, ma3: 85.0, windowMean: 88.1, chg: -5 },
+  NML: { series: [62, 50, 55, 74, 50, 52, 64, 39, 69, 53, 61, 74, 51, 53, 64, 50, 52, 54, 64, 63], ma4: 58.2, ma3: 60.3, windowMean: 57.7, chg: 1 },
+  NATF: { series: [79, 79, 76, 89, 93, 91, 85, 73, 73, 74, 76, 89, 79, 89, 80, 89, 73, 71, 62, 84], ma4: 72.5, ma3: 72.3, windowMean: 80.2, chg: 5 },
+  HUBC: { series: [62, 59, 53, 74, 62, 70, 51, 53, 62, 72, 70, 75, 72, 74, 89, 71, 63, 76, 70, 86], ma4: 73.8, ma3: 77.3, windowMean: 68.2, chg: 24 },
+  ILP: { series: [67, 78, 72, 87, 83, 92, 84, 90, 82, 71, 83, 81, 86, 91, 88, 75, 93, 88, 93, 88], ma4: 90.5, ma3: 89.7, windowMean: 83.6, chg: 21 },
+  PSO: { series: [42, 55, 52, 57, 60, 49, 57, 55, 58, 47, 68, 74, 69, 55, 64, 55, 60, 65, 61, 52], ma4: 59.5, ma3: 59.3, windowMean: 57.8, chg: 10 },
+  HALEON: { series: [73, 74, 75, 75, 91, 90, 74, 90, 83, 92, 94, 84, 75, 86, 77, 86, 77, 76, 84, 86], ma4: 80.8, ma3: 82.0, windowMean: 82.1, chg: 13 },
+  SAZEW: { series: [69, 67, 57, 63, 65, 78, 56, 62, 73, 70, 71, 66, 64, 58, 70, 62, 71, 58, 70, 62], ma4: 65.2, ma3: 63.3, windowMean: 65.6, chg: -7 },
+  AIRLINK: { series: [59, 78, 55, 57, 71, 63, 55, 55, 58, 54, 68, 60, 61, 67, 52, 55, 55, 29, 42, 58], ma4: 46.0, ma3: 43.0, windowMean: 57.6, chg: -1 },
+  PIBTL: { series: [65, 41, 58, 52, 63, 50, 52, 59, 62, 62, 80, 91, 56, 49, 61, 61, 53, 58, 62, 54], ma4: 56.8, ma3: 58.0, windowMean: 59.5, chg: -11 },
+  ASL: { series: [80, 75, 86, 82, 70, 87, 87, 77, 86, 80, 85, 68, 77, 74, 78, 78, 83, 84, 72, 78], ma4: 79.2, ma3: 78.0, windowMean: 79.3, chg: -2 },
+  CNERGY: { series: [56, 65, 61, 51, 52, 67, 67, 54, 56, 49, 71, 69, 86, 67, 54, 58, 64, 81, 42, 53], ma4: 60.0, ma3: 58.7, windowMean: 61.1, chg: -3 },
+  HUMNL: { series: [85, 41, 73, 70, 70, 55, 34, 50, 45, 70, 55, 62, 54, 73, 59, 59, 54, 49, 42, 57], ma4: 50.5, ma3: 49.3, windowMean: 57.9, chg: -28 },
+  GGGL: { series: [100, 97, 90, 100, 97, 98, 80, 68, 52, 86, 89, 77, 62, 95, 59, 69, 77, 75, 72, 80], ma4: 76.0, ma3: 75.7, windowMean: 81.2, chg: -20 },
+  ANL: { series: [63, 94, 98, 100, 88, 85, 33, 70, 90, 76, 68, 93, 89, 49, 95, 99, 86, 89, 38, 78], ma4: 72.8, ma3: 68.3, windowMean: 79.0, chg: 15 },
+  PACE: { series: [63, 67, 64, 52, 71, 84, 36, 80, 21, 55, 79, 61, 91, 77, 80, 75, 83, 75, 92, 67], ma4: 79.2, ma3: 78.0, windowMean: 68.7, chg: 4 },
+  TELE: { series: [57, 59, 45, 54, 41, 45, 34, 53, 67, 58, 60, 72, 72, 92, 61, 74, 68, 36, 43, 67], ma4: 53.5, ma3: 48.7, windowMean: 57.9, chg: 10 },
+  KEL: { series: [55, 52, 50, 52, 29, 13, 50, 51, 55, 66, 45, 76, 50, 46, 59, 49, 86, 68, 45, 38], ma4: 59.2, ma3: 50.3, windowMean: 51.8, chg: -17 },
+  WAVES: { series: [69, 79, 62, 82, 88, 92, 73, 70, 93, 4, 3, 79, 98, 89, 94, 86, 100, 96, 97, 86], ma4: 94.8, ma3: 93.0, windowMean: 77.0, chg: 17 },
+  WAVESAPP: { series: [87, 73, 84, 83, 85, 78, 46, 51, 92, 89, 84, 82, 92, 90, 86, 95, 89, 87, 64, 68], ma4: 77.0, ma3: 73.0, windowMean: 80.2, chg: -19 },
+  UNITY: { series: [63, 37, 59, 61, 48, 59, 71, 66, 63, 49, 90, 75, 77, 53, 56, 64, 62, 58, 60, 50], ma4: 57.5, ma3: 56.0, windowMean: 61.0, chg: -13 },
+  ASC: { series: [87, 70, 88, 90, 90, 98, 78, 85, 94, 67, 79, 80, 86, 97, 89, 90, 72, 65, 76, 98], ma4: 77.8, ma3: 79.7, windowMean: 84.0, chg: 11 },
+  FNEL: { series: [73, 78, 72, 67, 65, 57, 81, 64, 82, 77, 85, 86, 81, 67, 79, 92, 88, 63, 70, 78], ma4: 74.8, ma3: 70.3, windowMean: 75.2, chg: 5 },
+  WTL: { series: [56, 57, 57, 70, 50, 50, 69, 65, 58, 67, 70, 77, 70, 75, 72, 62, 78, 85, 58, 58], ma4: 69.8, ma3: 67.0, windowMean: 65.2, chg: 2 },
 };
 
-/** Latest UIN % (volume) in the series — 9 Dec 2026. */
+/** Latest UIN % (volume) in the series — 10 Dec 2026. */
 export function uinLatest(symbol: string): number {
   const s = UIN[symbol];
   return s ? s.series[s.series.length - 1] : 0;
@@ -243,7 +249,7 @@ export const UIN_KSEALERT_7DEC: { symbol: string; uinPct: number }[] = [
   { symbol: "KEL", uinPct: 85.81 },
 ];
 
-/** Daily FIPI net flow (USD mn), 13 Nov – 9 Dec 2026, in TAPE_DATES order.
+/** Daily FIPI net flow (USD mn), 13 Nov – 10 Dec 2026, in TAPE_DATES order.
  *  Source: BMA Capital daily investor-flow tables (NCCPL data),
  *  via ~/workspace/trading/images-audio-synthesis-2026-12-02.md; 3 Dec from
  *  KseAlert (+$1,567,977) — FinHisaab prints +$1.54M, SmartMoney +$1.57M;
@@ -251,7 +257,8 @@ export const UIN_KSEALERT_7DEC: { symbol: string; uinPct: number }[] = [
  *  7 Dec from KseAlert (−$1,585,615) — FinHisaab −$1.56M, SmartMoney −$1.59M;
  *  8 Dec from KseAlert (−$964,961) — FinHisaab −$0.96M, SmartMoney −$0.97M;
  *  9 Dec from KseAlert (+$129,547) — FinHisaab +$0.13M, SmartMoney +$0.13M,
- *  BMA image +$0.13M.
+ *  BMA image +$0.13M; 10 Dec from KseAlert (+$2,312,012) — FinHisaab +$2.28M,
+ *  SmartMoney +$2.31M, BMA image +$2.31M.
  *  Positive = net foreign buying that day. */
 export const FIPI_DAILY: { date: string; netUsdMn: number }[] = [
   { date: "13 Nov 2026", netUsdMn: 0.65 },
@@ -273,15 +280,17 @@ export const FIPI_DAILY: { date: string; netUsdMn: number }[] = [
   { date: "7 Dec 2026", netUsdMn: -1.59 },
   { date: "8 Dec 2026", netUsdMn: -0.96 },
   { date: "9 Dec 2026", netUsdMn: 0.13 },
+  { date: "10 Dec 2026", netUsdMn: 2.31 },
 ];
 
-/** Cumulative FIPI flows as reported by FinHisaab (NCCPL), 9 Dec 2026.
- *  The 9 Dec daily print is KseAlert's: +$129,547 (FinHisaab +$0.13M).
- *  MTD reconciles (+$1.22M + $0.13M = +$1.35M); the reported FYTD
- *  (−$71.39M) does not reconcile with 8 Dec's −$71.32M + $0.13M — a
- *  $0.20M gap. Cumulatives are quoted as reported, not re-summed. */
+/** Cumulative FIPI flows as reported by FinHisaab (NCCPL), 10 Dec 2026.
+ *  The 10 Dec daily print is KseAlert's: +$2,312,012 (FinHisaab +$2.28M).
+ *  MTD reconciles (+$1.35M + $2.28M = +$3.63M); WTD (−$0.11M) and FYTD
+ *  (−$69.13M) sit $0.02–0.03M off the daily sums. Cumulatives are quoted
+ *  as reported, not re-summed. */
 export const FIPI_CUMULATIVE = {
-  source: "FinHisaab / NCCPL, 9 Dec 2026",
+  source: "FinHisaab / NCCPL, 10 Dec 2026",
+  day10Dec: "+$2.31M (KseAlert: +$2,312,012; FinHisaab: +$2.28M)",
   day9Dec: "+$0.13M (KseAlert: +$129,547; FinHisaab: +$0.13M)",
   day8Dec: "−$0.96M (KseAlert: −$964,961; FinHisaab: −$0.96M)",
   day7Dec: "−$1.59M (KseAlert: −$1,585,615; FinHisaab: −$1.56M)",
@@ -290,9 +299,9 @@ export const FIPI_CUMULATIVE = {
   day2Dec: "+$0.45M (KseAlert: +$461,436)",
   dec1: "−$0.54M",
   nov30: "−$4.09M",
-  wtd7Dec: "−$2.39M",
-  mtd1To8Dec: "+$1.35M",
-  fytd1JulTo8Dec: "−$71.39M",
+  wtd7Dec: "−$0.11M",
+  mtd1To8Dec: "+$3.63M",
+  fytd1JulTo8Dec: "−$69.13M",
 };
 
 /** Longer cumulative context — AKD Securities flows sheet, 27 Nov 2026
@@ -306,7 +315,7 @@ export const FIPI_CUMULATIVE_27NOV = {
 
 /** Debt-column warning — read this before trusting any FIPI/LIPI table.
  *  The BMA tables split each investor class into REG / NDM / FUT and a Debt
- *  column. On 11 of the 19 days (20, 23, 24, 26, 30 Nov; 1, 2, 3, 4, 7, 8 Dec — 9 Dec's Debt column is clean, 0.00 for every class) the headline
+ *  column. On 11 of the 20 days (20, 23, 24, 26, 30 Nov; 1, 2, 3, 4, 7, 8 Dec — 9 and 10 Dec's Debt columns are clean) the headline
  *  Banks/DFIs and Mutual Funds prints are dominated by Debt, not equity:
  *  20 Nov Mutual Funds +124.06 was entirely debt (+124.08); 23 Nov Banks/DFIs
  *  +107.44 was debt +106.43; 30 Nov Banks/DFIs +65.02 was debt +64.71; 2 Dec
@@ -400,6 +409,14 @@ export const NDM_FLAGS: NdmFlag[] = [
     note: "Largest NDM print of 9 Dec — 40% of the day's NDM value; same day PTC settled 88% on 13.19M regular-market shares. BAPL printed another 29.02M shares (PKR 290.2M, six legs); PTC + BAPL are 66% of 9 Dec NDM value. Negotiated-block flow, not order-book demand. Source: NCCPL NDM file, 9 Dec 2026.",
   },
   {
+    symbol: "TREET",
+    date: "10 Dec 2026",
+    volume: "3,001,000 shares",
+    price: "Rs 24.69",
+    value: "PKR 74.1M (1 deal, member-to-member)",
+    note: "Largest NDM print of 10 Dec — a quiet NDM day overall (22 deals, PKR 283.7M, quietest since 2 Dec). Client-to-client blocks in fund-held names printed at Thursday close prices via Sherman Securities: OGDC 100,000 sh @ Rs 291.62, HUBC 110,000 sh @ Rs 210.59, MARI 30,000 sh @ Rs 697.02. Negotiated-block flow at close prices, not order-book demand. Source: NCCPL NDM file, 10 Dec 2026.",
+  },
+  {
     symbol: "MEHT",
     date: "3 Dec 2026",
     volume: "5.16M shares",
@@ -435,4 +452,7 @@ export const TAPE_NOTES: string[] = [
   "9 Dec 2026 (NCCPL files landed): FIPI +$0.13M (KseAlert +$129,547) — foreigners small net buyers after three selling days, a pause not a reversal (WTD −$2.39M, FYTD −$71.39M as reported; the FYTD print does not reconcile with 8 Dec's −$71.32M + $0.13M, a $0.20M gap). Mutual funds −$0.06M — the three-day MF equity buying streak ended flat; Banks/DFIs sold equity heavily (−$3.51M), Other Orgs bought +$4.47M, individuals +$1.35M. Foreign buying in Fertilizer (+$0.51M) and Banks (+$0.46M); foreign selling in Power (−$0.61M) and Tech (−$0.36M) — the early-Dec Power buying has fully reversed. Debt column clean on 9 Dec (0.00 for every class). KSE-100 closed 171,935 (+277pts, +0.16%, BMA) — first up session after four down, on volume −18%. Per the system's rules this is still not a signal. Sources: FinHisaab + KseAlert + SmartMoney + BMA FIPI/LIPI image, 9 Dec 2026.",
   "9 Dec NCCPL UIN % (volume): MEBL 87%, ILP 93%, FFC 73%, MARI 71%, HUBC 70%, SAZEW 70% — but CNERGY 42%, AIRLINK 42%, HUMNL 42%, ANL 38% (was 89% on 8 Dec). Rolling MA4 (4, 7, 8, 9 Dec): OGDC 64.0 → 65.0 returns to exactly the 65% scanner gate — a marginal pass; SYS 61.8 → 62.5 stays below; MARI 66.2 → 73.0 strengthens; SAZEW 65.3 marginal pass; KEL 65.5 → 62.0 falls below the gate but stays Strict Avoid; CNERGY 64.2 → 61.3, LUCK 63.3, PSO 60.3, PIBTL 58.5 stay below. Market totals 9 Dec: 504.0M shares / PKR 28.65B, settled 58.0% by volume / 67.7% by value; NDM 44 deals / PKR 1,111.2M (PTC PKR 440.0M, BAPL PKR 290.2M), all rows reconcile. Source: NCCPL UIN/NDM files, 9 Dec 2026.",
   "KseAlert UIN % verified against NCCPL a fourth day: on 9 Dec all shared tickers matched within 0.5pp (UBL 53.06 vs 53, HUBC 70.31 vs 70, PTC 87.80 vs 88, SYS 56.43 vs 56, FFC 73.44 vs 73, MEBL 86.88 vs 87, PSO 60.65 vs 61, OGDC 68.57 vs 69, EFERT 93.82 vs 94, MARI 71.34 vs 71, LUCK 67.48 vs 67). KseAlert remains a reliable next-day UIN read until the NCCPL file lands. Source: KseAlert vs NCCPL UIN file, 9 Dec 2026.",
+  "10 Dec 2026 (NCCPL files landed): FIPI +$2.31M (KseAlert +$2,312,012; FinHisaab +$2.28M) — the biggest foreign buying day since 4 Dec and the second straight buying day, bought into a −0.80% down day (KSE-100 170,561, −1,374pts, BMA; fifth down session in six). Foreign Corps +$2.37M (Power/IPPs +$3.02M) vs Overseas −$0.05M (Fertilizer +$1.54M, Power −$2.76M). Mutual funds sold a second straight day (−$2.69M) and Banks/DFIs sold heaviest again (−$3.41M); individuals absorbed it (+$3.21M). WTD −$0.11M, MTD +$3.63M, FYTD −$69.13M as reported. Debt column essentially clean. Per the system's rules (10–30 day cumulative, never 1–2 day prints) two foreign buying days against selling local institutions is still not an accumulation signal. Sources: FinHisaab + KseAlert + SmartMoney + BMA FIPI/LIPI image, 10 Dec 2026.",
+  "10 Dec NCCPL UIN % (volume): ASC 98%, ILP 88%, HUBC 86%, HALEON 86%, NATF 84%, MEBL 81%, ATLH 81% — but KEL 38%, UNITY 50%, PSO 52%, CNERGY 53%, PIBTL 54%. Rolling MA4 (7, 8, 9, 10 Dec): OGDC 65.0 → 64.8 falls back below the 65% scanner gate one day after the $100K paper fund re-bought it at reduced size on the exact-gate pass — the pass did not confirm; LUCK 63.3 → 67.0 passes for the first time since 3 Dec and is the nearest gated name not held; SAZEW 65.3 stays a marginal pass; SYS 61.3, CNERGY 60.0, PSO 59.5, PIBTL 56.8 stay below; MARI 71.8, FFC 71.5, HUBC 73.8 pass. Market totals 10 Dec: 508.0M shares / PKR 20.46B, settled 55.8% by volume / 63.4% by value; NDM 22 deals / PKR 283.7M (TREET PKR 74.1M largest), all rows reconcile — quietest NDM day since 2 Dec. Source: NCCPL UIN/NDM files, 10 Dec 2026.",
+  "KseAlert UIN % verified against NCCPL a fifth day: on 10 Dec all shared tickers matched within 0.5pp (UBL 65.94 vs 66, HUBC 86.04 vs 86, EFERT 91.19 vs 91, AKBL 95.19 vs 95, OGDC 62.45 vs 62, ENGROH 77.08 vs 77, MARI 70.13 vs 70, PSO 52.32 vs 52, FFC 74.12 vs 74, MEBL 80.66 vs 81, LUCK 76.15 vs 76, SYS 64.37 vs 64, CNERGY 53.10 vs 53). KseAlert remains a reliable next-day UIN read until the NCCPL file lands. Source: KseAlert vs NCCPL UIN file, 10 Dec 2026.",
 ];

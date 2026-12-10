@@ -180,24 +180,24 @@ export const TICKER_LEVELS: Record<string, TickerLevels> = {
   WTL: { close: 1.2, chgPct: 1.69, s1: 1.18, s2: 1.16, s3: 1.14, pivot: 1.2, r1: 1.22, r2: 1.24, r3: 1.26 },
 };
 
-/** Daily Digest — 9 Dec 2026, from the NCCPL files (9 Dec landed) and the BMA FIPI/LIPI image.
+/** Daily Digest — 10 Dec 2026, from the NCCPL files (10 Dec landed) and the BMA FIPI/LIPI image.
  *  No new AKD Technical Daily in the folder — AKD levels stay 2 Dec. */
 export const DIGEST = {
-  date: "9 Dec 2026",
+  date: "10 Dec 2026",
   marketSummary:
-    "KSE-100 closed 171,935 (+277pts, +0.16%) on 9 Dec 2026 (BMA) — first up session after four straight down sessions, on volume 132mn (−18%) and value USD 48mn (+17%). Market tape (NCCPL, 9 Dec): 504.0M shares, PKR 28.65B traded, settled 58.0% by volume / 67.7% by value. NDM printed PKR 1,111.2M across 44 deals on 9 Dec, 66% of it PTC (PKR 440.0M) + BAPL (PKR 290.2M). Next catalyst: IMF 4th EFF + 3rd RSF Board meeting expected 11 Dec 2026 (AKD weekly, 30 Nov). Policy rate 12.00% (Nov, reversed from 10.50% in Jan).",
+    "KSE-100 closed 170,561 (−1,374pts, −0.80%) on 10 Dec 2026 (BMA) — fifth down session in six, closing near its low despite the biggest foreign buying day since 4 Dec, on volume 117mn (−10%) and value USD 42mn (−11%). Market tape (NCCPL, 10 Dec): 508.0M shares, PKR 20.46B traded, settled 55.8% by volume / 63.4% by value. NDM printed PKR 283.7M across 22 deals on 10 Dec — quietest since 2 Dec; largest TREET (PKR 74.1M). Next catalyst: IMF 4th EFF + 3rd RSF Board meeting expected 11 Dec 2026 (AKD weekly, 30 Nov). Policy rate 12.00% (Nov, reversed from 10.50% in Jan).",
   fipiLipi:
     "FIPI + LIPI = 0 — money does not leave the market, shares move from weak to strong hands. Track patient money (mutual funds, banks, insurance) over 10-30 day cumulative windows, never 1-day prints. Index down + institutions buying = strong bottoming. Index up + institutions selling = retail trap. Index up + institutions buying = confirmed uptrend. Foreign selling alone does not decide the market: foreigners sold for 22+ months while KSE-100 rallied from 50,000 to 170,000, because local institutions were buying.",
   fipiLipiNote:
-    "Real flows, 9 Dec 2026 (FinHisaab / NCCPL): FIPI 9 Dec +$0.13M (KseAlert: +$129,547), 8 Dec −$0.96M, 7 Dec −$1.59M, 4 Dec +$2.31M; cumulative WTD (7–9 Dec) −$2.39M, MTD (1–9 Dec) +$1.35M, FYTD (1 Jul–9 Dec) −$71.39M as reported (does not reconcile with 8 Dec FYTD + 9 Dec daily — $0.20M gap). Foreigners small net buyers after three selling days — a pause, not a reversal. Mutual funds −$0.06M: the three-day MF equity buying streak ended flat; Banks/DFIs sold equity −$3.51M, Other Orgs bought +$4.47M, individuals +$1.35M. Debt column clean on 9 Dec (0.00 every class) — the debt warning covers 11 of the 19 days, not today. Per the system's own rules, this is still not a signal. Longer view (AKD, 27 Nov): FIPI CYTD −$666.50M, MTD −$14.99M.",
+    "Real flows, 10 Dec 2026 (FinHisaab / NCCPL): FIPI 10 Dec +$2.31M (KseAlert: +$2,312,012; FinHisaab +$2.28M), 9 Dec +$0.13M, 8 Dec −$0.96M, 7 Dec −$1.59M; cumulative WTD (7–10 Dec) −$0.11M, MTD (1–10 Dec) +$3.63M, FYTD (1 Jul–10 Dec) −$69.13M as reported. Biggest foreign buying day since 4 Dec, second straight buying day — bought into a falling index. Mutual funds sold a second straight day (−$2.69M) and Banks/DFIs sold heaviest again (−$3.41M); individuals absorbed it (+$3.21M). Debt column essentially clean on 10 Dec — the debt warning covers 11 of the 20 days, not today. Per the system's own rules (10–30 day cumulative), two foreign buying days against selling local institutions is still not a signal. Longer view (AKD, 27 Nov): FIPI CYTD −$666.50M, MTD −$14.99M.",
   movers: [
-    { symbol: "MEBL", text: "UIN 87% on 9 Dec (MA4 78.8) — strongest of the held core names on the tape. High UIN alone is never the buy case; the quadrant needs price direction." },
-    { symbol: "MARI", text: "UIN 71% on 9 Dec (MA4 73.0) — gate pass strengthening after passing for the first time on 8 Dec. The fund's daily run decides any rotation." },
-    { symbol: "OGDC", text: "UIN 69% on 9 Dec; MA4 65.0 — back to exactly the 65% scanner gate, a marginal pass within print rounding. Exited the $100K paper fund on 7 Dec's close; AHL Dec-27 TP 386 does not change the verdict." },
-    { symbol: "SYS", text: "UIN 56% on 9 Dec (MA4 62.5) — up from the 47% low on 8 Dec but still below the 65% scanner gate. Held in the $100K paper fund (core) — the fund's daily run decides any rotation." },
-    { symbol: "HUBC", text: "UIN 70% on 9 Dec (MA4 70.0). AKD SELL TP 196 (Jan 2026, stale) still flags it — verdict unchanged, flag only." },
-    { symbol: "CNERGY", text: "UIN 42% on 9 Dec on 33.6M shares; MA4 61.3 and weakening. Heavy volume settling under half is churn, not accumulation." },
-    { symbol: "WAVES", text: "97% on 9 Dec and MA4 94.8. Avoid. Proof that the moving average, not one day, is the signal — and that a high MA4 on a Strict Avoid name is still not a buy." },
+    { symbol: "MEBL", text: "UIN 81% on 10 Dec (MA4 80.5) — strongest of the held core names on the tape. High UIN alone is never the buy case; the quadrant needs price direction." },
+    { symbol: "LUCK", text: "UIN 76% on 10 Dec; MA4 67.0 — passes the 65% scanner gate for the first time since 3 Dec, after exiting the $100K paper fund on 7 Dec's close. Nearest gated name not held; the fund's daily run decides any rotation." },
+    { symbol: "OGDC", text: "UIN 62% on 10 Dec; MA4 64.8 — back below the 65% scanner gate one day after the fund re-bought it at reduced size on the exact-65.0 pass. The pass did not confirm; AHL Dec-27 TP 386 does not change the verdict." },
+    { symbol: "SYS", text: "UIN 64% on 10 Dec (MA4 61.3) — recovering from the 47% low on 8 Dec but still below the 65% scanner gate. Exited the $100K paper fund on 8 Dec's close." },
+    { symbol: "HUBC", text: "UIN 86% on 10 Dec (MA4 73.8). AKD SELL TP 196 (Jan 2026, stale) still flags it — verdict unchanged, flag only." },
+    { symbol: "CNERGY", text: "UIN 53% on 10 Dec on 16.3M shares; MA4 60.0 and weakening. Heavy volume settling near half is churn, not accumulation." },
+    { symbol: "WAVES", text: "86% on 10 Dec and MA4 94.8. Avoid. Proof that the moving average, not one day, is the signal — and that a high MA4 on a Strict Avoid name is still not a buy." },
   ],
   watchItems: [
     { symbol: "ASC", text: "AKD Sell on Strength 7.80 → 7.10 (stop 8.10) in BOTH the 27 Nov and 2 Dec 2026 Technical Dailies (closes 7.78 / 7.64). Consistent with Strict Avoid — noted, not a new verdict." },
@@ -206,7 +206,7 @@ export const DIGEST = {
     { symbol: "PIBTL", text: "Off-market blocks 9.75M shares at Rs 13.25 on 27 Nov and Rs 13.40 on 30 Nov (IGI Finex, Rs 130.65M). Protocol: NDM is negotiated, not order-book demand — information, not a buy signal." },
     { symbol: "UBL", text: "Not one of the 30 tickers, but the 3 Dec NDM story: 66 off-market deals, 9.75M shares, PKR 3.41B (77% of the day's NDM value), prices Rs 342.87–360.00. Same day UBL settled 86% on 11.7M shares in the regular market. Negotiated-block flow, not order-book demand — noted, not a buy signal." },
     { symbol: "MEHT", text: "Not one of the 30 tickers: 14 NDM rows on 3 Dec (7 paired ready/future legs), 5.16M shares, PKR 791.9M — ready legs at Rs 149.50–150.08 settling 4 Dec, future legs at Rs 156.95 settling 12 Jan 27. Regular-market UIN % the same day was 0.35% — almost all MEHT volume was off-market." },
-    { symbol: "ENGROH", text: "AHL Strategy 2027 top pick (Dec-27 TP 387 vs 300 on 7 Dec, +32.6% total return) and the ENGROH buyback window opens 29 Dec 26 (up to 60mn shares, ~PKR 18bn, to 22 Jun 27). UIN 73% on 9 Dec. Broker targets do not change the verdict." },
+    { symbol: "ENGROH", text: "AHL Strategy 2027 top pick (Dec-27 TP 387 vs 300 on 7 Dec, +32.6% total return) and the ENGROH buyback window opens 29 Dec 26 (up to 60mn shares, ~PKR 18bn, to 22 Jun 27). UIN 77% on 10 Dec. Broker targets do not change the verdict." },
   ],
 };
 
