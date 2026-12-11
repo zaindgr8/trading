@@ -106,10 +106,11 @@ export const TICKERS: Ticker[] = [
     symbol: "SYS", name: "Systems Limited", sector: "Technology", group: "blue-chip",
     sleeve: "core", verdict: "Accumulate", classification: "Growth anchor",
     score: 80,
-    thesis: "Pakistan's premier IT exporter; global Tier-1 enterprise clients; high ROE; pure USD revenue hedge.",
-    risks: ["Global tech spending slowdown", "PKR stabilisation reduces translation gains"],
+    thesis: "Pakistan's premier IT exporter; global Tier-1 enterprise clients; high ROE; pure USD revenue hedge. Systems Americas acquisition (AKD briefing, 7 Dec 2026): 25.3% of Systems West + management control for US$48mn, consolidating ~US$100–120mn revenue / US$12–15mn EBITDA from day one (management figures, 1QCY27 target, subject to approvals); stake can rise to 49% at a locked US$142mn valuation.",
+    risks: ["Global tech spending slowdown", "PKR stabilisation reduces translation gains", "Systems West: 74.7% held by Visionet shareholders (NCI), regulatory approvals pending"],
     valuationMetric: "PEG ratio (< 1.2x)",
     entryIdea: "Growth anchor. Accumulate when global tech spending slows or rupee stabilises temporarily.",
+    analystNote: "AKD reiterates BUY (7 Dec 2026 briefing takeaways) on IT exports, margin optimisation and MENA presence. Broker view only — verdict and the 65% UIN MA4 gate (61.3 on 10 Dec, below) still govern.",
     killSwitch: cleanKill,
   },
   {
